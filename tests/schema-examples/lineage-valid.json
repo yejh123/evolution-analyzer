@@ -1,0 +1,26 @@
+{
+  "record_id": "lineage-c034-c031-elimination",
+  "target": {
+    "local_id": "cand034_gated_elim4",
+    "artifact_paths": [
+      "workspace/history/candidates/cand034_gated_elim4"
+    ]
+  },
+  "source": {
+    "local_id": "cand031_terse_elim4",
+    "artifact_paths": [
+      "workspace/history/candidates/cand031_terse_elim4"
+    ]
+  },
+  "relation": "implementation_reuse",
+  "subject": "four-option elimination path",
+  "summary": "The target preserves the source candidate's disagreement-time elimination mechanism and adds a confidence gate.",
+  "evidence": [
+    {
+      "artifact_path": "workspace/history/candidates/cand034_gated_elim4/run.py",
+      "locator": "candidate header and elimination branch",
+      "observation": "The candidate names cand031 and retains its four-option elimination procedure."
+    }
+  ],
+  "confidence": "high"
+}

@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Evolution Analyzer Proposal Record",
+  "description": "One evidence-backed proposal chain from optimizer-visible evidence through later response.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "proposal_id",
+    "time_scope",
+    "source_candidates",
+    "target_candidates",
+    "chain",
+    "evidence_boundary"
+  ],
+  "properties": {
+    "proposal_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "time_scope": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_candidates": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/candidate_reference"
+      }
+    },
+    "target_candidates": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/candidate_reference"
+      }
+    },
+    "chain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "evidence",
+        "reason",
+        "solution",
+        "outcome",
+        "response"
+      ],
+      "properties": {
+        "evidence": {
+          "$ref": "#/$defs/assertion_list"
+        },
+        "reason": {
+          "$ref": "#/$defs/assertion_list"
+        },
+        "solution": {
+          "$ref": "#/$defs/assertion_list"
+        },
+        "outcome": {
+          "$ref": "#/$defs/assertion_list"
+        },
+        "response": {
+          "$ref": "#/$defs/assertion_list"
+        }
+      }
+    },
+    "evidence_boundary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "optimizer_visible",
+        "post_hoc",
+        "limitations"
+      ],
+      "properties": {
+        "optimizer_visible": {
+          "type": "string",
+          "minLength": 1
+        },
+        "post_hoc": {
+          "type": "string",
+          "minLength": 1
+        },
+        "limitations": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "candidate_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "local_id",
+        "artifact_paths"
+      ],
+      "properties": {
+        "local_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "artifact_paths": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "content_digest": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "evidence_reference": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "artifact_path",
+        "locator",
+        "observation"
+      ],
+      "properties": {
+        "artifact_path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "locator": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observation": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "assertion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "text",
+        "evidence",
+        "confidence"
+      ],
+      "properties": {
+        "status": {
+          "enum": [
+            "observed",
+            "optimizer_claimed",
+            "analyst_inferred",
+            "not_identifiable"
+          ]
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/evidence_reference"
+          }
+        },
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unresolved"
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "not_identifiable"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          "then": {
+            "properties": {
+              "confidence": {
+                "const": "unresolved"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "evidence": {
+                "minItems": 1
+              },
+              "confidence": {
+                "enum": [
+                  "high",
+                  "medium",
+                  "low"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    "assertion_list": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/assertion"
+      }
+    }
+  }
+}

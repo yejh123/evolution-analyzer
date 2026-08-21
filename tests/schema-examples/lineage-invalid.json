@@ -1,0 +1,20 @@
+{
+  "record_id": "lineage-invalid",
+  "target": {
+    "local_id": "candidate-new",
+    "artifact_paths": [
+      "candidates/new"
+    ]
+  },
+  "source": {
+    "local_id": "candidate-old",
+    "artifact_paths": [
+      "candidates/old"
+    ]
+  },
+  "relation": "inspired_by",
+  "subject": "unspecified",
+  "summary": "This record uses an unsupported relation and has no evidence.",
+  "evidence": [],
+  "confidence": "high"
+}

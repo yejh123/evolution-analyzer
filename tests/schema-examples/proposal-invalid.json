@@ -1,0 +1,45 @@
+{
+  "proposal_id": "proposal-invalid",
+  "time_scope": "unknown",
+  "source_candidates": [],
+  "target_candidates": [],
+  "chain": {
+    "evidence": [
+      {
+        "status": "observed",
+        "text": "This assertion incorrectly omits evidence.",
+        "evidence": [],
+        "confidence": "high"
+      }
+    ],
+    "reason": [
+      {
+        "status": "not_identifiable",
+        "text": "No reason was recorded.",
+        "evidence": [],
+        "confidence": "unresolved"
+      }
+    ],
+    "solution": [
+      {
+        "status": "not_identifiable",
+        "text": "No solution was recorded.",
+        "evidence": [],
+        "confidence": "unresolved"
+      }
+    ],
+    "outcome": [
+      {
+        "status": "not_identifiable",
+        "text": "No outcome was recorded.",
+        "evidence": [],
+        "confidence": "unresolved"
+      }
+    ]
+  },
+  "evidence_boundary": {
+    "optimizer_visible": "Unknown.",
+    "post_hoc": "Unknown.",
+    "limitations": []
+  }
+}

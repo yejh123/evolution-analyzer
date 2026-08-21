@@ -1,0 +1,93 @@
+{
+  "proposal_id": "proposal-17",
+  "time_scope": "iteration 17 proposer session through candidate evaluation",
+  "source_candidates": [
+    {
+      "local_id": "cand016_frugal_contrast",
+      "artifact_paths": [
+        "workspace/history/candidates/cand016_frugal_contrast"
+      ]
+    }
+  ],
+  "target_candidates": [
+    {
+      "local_id": "cand031_terse_elim4",
+      "artifact_paths": [
+        "workspace/history/candidates/cand031_terse_elim4"
+      ]
+    }
+  ],
+  "chain": {
+    "evidence": [
+      {
+        "status": "observed",
+        "text": "Two failure traces showed that the correct option never entered the vote set.",
+        "evidence": [
+          {
+            "artifact_path": "workspace/history/candidates/cand031_terse_elim4/run.py",
+            "locator": "candidate rationale",
+            "observation": "The rationale identifies two referenced failures where the gold option was absent from the vote set."
+          }
+        ],
+        "confidence": "high"
+      }
+    ],
+    "reason": [
+      {
+        "status": "optimizer_claimed",
+        "text": "Majority voting cannot recover an option that was never proposed.",
+        "evidence": [
+          {
+            "artifact_path": "workspace/history/candidates/cand031_terse_elim4/run.py",
+            "locator": "candidate rationale",
+            "observation": "The optimizer states that the vote mechanism cannot select an absent option."
+          }
+        ],
+        "confidence": "high"
+      }
+    ],
+    "solution": [
+      {
+        "status": "observed",
+        "text": "The disagreement path evaluates all four options by elimination.",
+        "evidence": [
+          {
+            "artifact_path": "workspace/history/candidates/cand031_terse_elim4/run.py",
+            "locator": "disagreement branch",
+            "observation": "The target implementation opens all four options during disagreement."
+          }
+        ],
+        "confidence": "high"
+      }
+    ],
+    "outcome": [
+      {
+        "status": "observed",
+        "text": "Development score increased while sealed test score decreased.",
+        "evidence": [
+          {
+            "artifact_path": "summary.json",
+            "locator": "genesis_test_score, dev_best, and test_score",
+            "observation": "The recorded development improvement did not transfer to the sealed test result."
+          }
+        ],
+        "confidence": "high"
+      }
+    ],
+    "response": [
+      {
+        "status": "not_identifiable",
+        "text": "The available example does not include enough later history to determine the optimizer's response.",
+        "evidence": [],
+        "confidence": "unresolved"
+      }
+    ]
+  },
+  "evidence_boundary": {
+    "optimizer_visible": "Candidate history, development feedback, and proposer-visible traces before the proposal.",
+    "post_hoc": "Sealed test results read only during analysis.",
+    "limitations": [
+      "The example intentionally omits later proposal history."
+    ]
+  }
+}
