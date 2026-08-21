@@ -37,4 +37,4 @@ Explain ambiguous influence and missing source evidence.
 
 ## 7. Pilot limits
 
-State what should be checked in Git review before scaling to more candidates.
+State which evidence or taxonomy gaps must be resolved before scaling to more candidates.

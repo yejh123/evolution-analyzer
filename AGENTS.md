@@ -32,7 +32,6 @@ This repository contains skills and contracts for evidence-backed analysis of me
 - Use closed enums only for stable semantic categories.
 - Validate examples whenever a schema changes.
 - JSON Schema validation does not replace evidence review.
-- Keep review state out of analysis records and use ordinary Git changes for human review.
 
 ## Git
 

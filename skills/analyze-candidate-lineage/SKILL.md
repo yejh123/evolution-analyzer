@@ -23,10 +23,6 @@ Follow the user's requested output language for prose fields and reports.
 
 If `inspection.md` does not identify candidate artifacts and available history, stop and rerun `inspect-evolution-run`.
 
-For Git review, the user must choose an analysis directory inside a results worktree.
-
-Do not initialize, commit, or push that results worktree without user authorization.
-
 ## Required resources
 
 Read the [historical candidate relations guide](references/historical-candidate-relations.md) in full before classifying relations.
@@ -43,7 +39,7 @@ Use the [lineage report template](../../templates/lineage-report.md) for the rep
 4. Emit a record only when evidence supports influence or content equivalence.
 5. Validate every record against the schema.
 6. Write the report with retrieval coverage, relation counts, representative cases, and unresolved origin questions.
-7. Stop after the pilot so a reviewer can inspect the records and their cited evidence through a Git diff.
+7. Stop after the pilot and report evidence gaps before analyzing more candidates.
 
 ## Evidence rules
 
@@ -61,4 +57,4 @@ It does not reconstruct the optimizer's complete reasoning chain, judge whether 
 
 Finish the pilot after three to five target candidates.
 
-Scale only after ordinary Git review confirms that the source shortlist and relation labels are understandable for the local method.
+Scale only when the source shortlist covers the likely historical sources and every applied relation matches its written definition.

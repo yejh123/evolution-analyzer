@@ -79,9 +79,9 @@ Every non-missing assertion needs evidence.
 - Describing no later event as deliberate abandonment.
 - Calling a targeted repair successful without checking the cited failures.
 
-## Review focus
+## Acceptance checks
 
-Reviewers should check:
+Before accepting a proposal card, check:
 
 1. Proposal boundaries.
 2. Optimizer-visible evidence.

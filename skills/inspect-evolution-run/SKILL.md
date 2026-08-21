@@ -74,4 +74,4 @@ This skill owns directory discovery, local vocabulary, artifact roles, method re
 
 It may identify where scores, relations, or proposal events can be found, but it must not aggregate metrics, classify lineage relations, or extract proposal chains.
 
-Finish when a reviewer can decide which specialized skill can run and which evidence it should read.
+Finish when the report makes clear which specialized skill can run and which evidence it should read.

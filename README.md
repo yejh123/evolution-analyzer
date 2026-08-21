@@ -13,7 +13,7 @@ Individual methods may omit, rename, or combine these concepts, so the analyzer 
 1. Run `inspect-evolution-run` on the source directory.
 2. Review `inspection.md` to confirm the local vocabulary, artifact map, and available evidence.
 3. Run only the specialized skills needed for the research question.
-4. Review semantic records through ordinary Git changes before scaling a pilot analysis.
+4. Start semantic extraction with a small pilot and scale only when its evidence coverage and definitions are adequate.
 
 The three specialized skills are independent after inspection and may run in any order.
 
@@ -57,24 +57,6 @@ The schemas validate record shape, required evidence references, and closed sema
 They do not establish that an interpretation is true.
 
 Inspection and performance remain Markdown-first because their method-specific fields cannot be defined honestly before semantic discovery.
-
-## Human review with Git
-
-There is no review database, review schema, or custom review application.
-
-An agent first writes a small pilot analysis on a Git branch in a repository chosen for analysis results.
-
-A reviewer examines the JSON and Markdown diff, reopens the cited source evidence, and requests corrections as normal file changes.
-
-Correction commits preserve what changed and why, and merging the reviewed branch records which version was accepted.
-
-Unmerged or reverted changes remain visible in Git history without adding review state to every analysis record.
-
-This workflow does not mean that source runs or local analyses are automatically tracked.
-
-Raw runs, secrets, host details, and sealed evaluation content must remain outside this repository.
-
-Use a separate private results repository when full analysis outputs need version control.
 
 ## Repository policy
 

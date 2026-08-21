@@ -1,7 +1,56 @@
+# Operating systems
 .DS_Store
+Thumbs.db
+
+# Editors and local agent settings
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.claude/settings.local.json
+
+# Secrets and local configuration
 .env
 .env.*
 !.env.example
+*.key
+*.pem
+credentials.json
+secrets.json
+
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+*.egg-info/
+build/
+dist/
+
+# JavaScript dependencies and caches
+node_modules/
+.npm/
+.pnpm-store/
+coverage/
+
+# Logs, caches, and temporary files
+*.log
+logs/
+.cache/
+*.tmp
+*.temp
 /analyses/
 /inputs/
+/outputs/
+/runs/
 /tmp/
+
+# Local external checkouts
+/.repos/

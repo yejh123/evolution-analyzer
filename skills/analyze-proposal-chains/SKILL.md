@@ -23,10 +23,6 @@ Follow the user's requested output language for prose fields and reports.
 
 If `inspection.md` does not locate proposal, candidate, and evaluation evidence, stop and rerun `inspect-evolution-run`.
 
-For Git review, the user must choose an analysis directory inside a results worktree.
-
-Do not initialize, commit, or push that results worktree without user authorization.
-
 ## Required resources
 
 Read the [proposal chain analysis guide](references/proposal-chain-analysis.md) in full before extracting chains.
@@ -44,7 +40,7 @@ Use the [proposal card template](../../templates/proposal-card.md) to render eac
 5. Mark a node `not_identifiable` when the artifacts cannot recover it.
 6. Validate every record against the schema.
 7. Render one proposal card per record and summarize cross-card patterns.
-8. Stop after the pilot so a reviewer can inspect the records and their cited evidence through a Git diff.
+8. Stop after the pilot and report evidence gaps before extracting more proposals.
 
 ## Evidence rules
 
@@ -64,4 +60,4 @@ It may name source candidates needed to understand a proposal, but `analyze-cand
 
 Finish the pilot after three to five proposal records.
 
-Scale only after ordinary Git review confirms the proposal boundaries, evidence boundary, and assertion statuses.
+Scale only when proposal boundaries, evidence boundaries, and assertion statuses can be applied consistently from the available artifacts.
