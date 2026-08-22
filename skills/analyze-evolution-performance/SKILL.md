@@ -18,10 +18,10 @@ Do not modify the source run directory.
 Always write:
 
 - `performance.md`: self-contained report in the requested language;
-- `performance-points.csv`: compact candidate metrics;
-- `performance-by-iteration.png`: performance over integer iterations.
+- `assets/performance-points.csv`: compact candidate metrics;
+- `assets/performance-by-iteration.png`: performance over integer iterations.
 
-Also write `performance-vs-cost.png` when comparable candidate cost exists. Do not replace missing candidate cost with optimizer spend.
+Also write `assets/performance-vs-cost.png` when comparable candidate cost exists. Do not replace missing candidate cost with optimizer spend.
 
 ## Metric model
 
@@ -46,7 +46,7 @@ run,candidate,iteration,performance,cost,status,role,frontier
 
 Each row is one candidate evaluation:
 
-- `run`: concise reader-facing experimental-unit alias;
+- `run`: concise reader-facing experimental-unit alias, reused exactly in the main table, candidate headings, and plot legend;
 - `candidate`: local candidate name or immutable ID;
 - `iteration`: non-negative integer, with the initial candidate at 0;
 - `performance`: optimization metric in report display units;
@@ -77,14 +77,13 @@ Separate candidate evaluation status from experimental-unit search status. A usa
 
 Write one CSV row for every observed candidate, ordered by run, iteration, and evaluation order. Use integer iterations in both CSV and chart ticks.
 
-For every run, summarize all candidates in the report with:
+For every run, use exactly three compact bullets:
 
-- candidate count and validity;
-- performance median and range;
-- cost median and range when available;
-- returned candidate, discovery iteration, performance, and cost;
-- final frontier size;
-- one short summary of the dominant concrete changes among returned and frontier candidates.
+- **All candidates:** count and validity, performance median and range, cost median and range when available, and final frontier size;
+- **Returned candidate:** name, discovery iteration, performance, and cost;
+- **Main changes:** one sentence naming at most three dominant concrete mechanism changes represented by the returned and frontier candidates.
+
+Do not enumerate frontier member names, hashes, or per-candidate values in the report. Those details belong in the CSV unless a specific identity ambiguity changes the conclusion.
 
 Derive the change summary from candidate code, prompts, manifests, or direct diffs. Describe structure only. Do not infer proposer reasoning, historical influence, or causal benefit.
 
@@ -108,15 +107,17 @@ When multiple comparable runs exist, report patterns supported across runs. Do n
 
 Place both evolution plots inside Experimental analysis. Explain only the pattern, evidence, and interpretation needed to support a conclusion.
 
+Keep implementation incidents, recovery mechanics, identity mapping, and artifact quirks out of the analysis unless they change a reported result or limit its interpretation.
+
 ### 6. Render and inspect plots
 
-Run the bundled script after writing the CSV:
+Run the bundled script once after writing the CSV so both plots share the same labels and y-range:
 
 ```bash
 python scripts/plot_performance.py \
-  --input <analysis-directory>/performance-points.csv \
-  --iteration-output <analysis-directory>/performance-by-iteration.png \
-  --cost-output <analysis-directory>/performance-vs-cost.png \
+  --input <analysis-directory>/assets/performance-points.csv \
+  --iteration-output <analysis-directory>/assets/performance-by-iteration.png \
+  --cost-output <analysis-directory>/assets/performance-vs-cost.png \
   --performance-label "<metric and unit in English>" \
   --cost-label "<candidate cost and unit in English>" \
   --y-min <optional lower bound> \
@@ -125,15 +126,21 @@ python scripts/plot_performance.py \
 
 Use `--direction lower` when lower performance values are better. Use `--cost-scale linear` when logarithmic cost is invalid or misleading.
 
-All plot text must be English. Keep titles short, fonts large, and legends concise. Use integer iteration ticks. Candidate points should be faint; best-so-far and Pareto frontier lines should be prominent; initial candidates are open circles and returned candidates are diamonds.
+All plot text, axis labels, tick labels, and legends must be visible and in English. Keep titles short, fonts large, and legends concise. Use integer iteration ticks. Candidate points should be faint; best-so-far and Pareto frontier lines should be prominent; initial candidates are open circles and returned candidates are diamonds.
 
-Choose a common y-range within one report. A focused range is allowed when it makes evolution legible, but disclose it in the report and leave visible headroom around the observations.
+Choose a common y-range within one report. Show the full valid range by default. If a few extreme candidates compress the initial, returned, and frontier dynamics, use a focused range that contains every initial, returned, and frontier point; disclose the count and range of valid off-scale points. Leave visible headroom when all observed performances are equal.
 
 Inspect both rendered images for labels, integer ticks, scale, candidate points, markers, frontier membership, and agreement with the CSV.
 
 ### 7. Write the report
 
 Use the [performance report template](../../templates/performance-report.md) as a minimum structure. Keep the report compact and understandable without reading `inspection.md`.
+
+Use the requested language for all reader-facing headings, table headers, status labels, and bullet labels. Preserve literal artifact identifiers and source metric keys in code formatting when translation would make them ambiguous.
+
+Define one short source-root alias in Scope. Do not list every file or per-run path there. Cite artifact families after the claim they support, and reuse the alias. Prefer one evidence line per subsection with no more than three concise locators. Link individual candidate files only when their source structure supports the Main changes bullet.
+
+Keep Scope to one short framing paragraph plus compact metric definitions. In Experimental setup, use a table only when every value is short and atomic; otherwise use non-overlapping bullets. Keep identity hashes, resume details, failure stack traces, and selection bookkeeping out of the main result unless they materially change its interpretation.
 
 ## Evidence rules
 

@@ -5,142 +5,116 @@ description: Reconstruct proposal-scoped evidence, reason, solution, outcome, an
 
 # Analyze Proposal Chains
 
-## Purpose
+## Goal
 
-Reconstruct how selected optimizer proposals connect prior evidence to a candidate change and subsequent behavior.
+Explain how selected optimizer proposals connect prior evidence to a candidate change, evaluation outcome, and later response.
 
-Write JSON records to `<analysis-directory>/proposals/records/*.json`, readable cards to `<analysis-directory>/proposals/cards/*.md`, and a synthesis to `<analysis-directory>/proposals/report.md`.
+Read `<output>/inspection.md` first, then reopen proposal events, candidate artifacts, evaluations, and later history. Do not modify the source run.
 
-Do not modify the source directory.
+## Outputs
 
-Follow the user's requested output language for prose fields and reports.
+Write:
 
-## Inputs
+- `<output>/proposal-chains.md`: self-contained report in the requested language;
+- `<output>/assets/proposal-records.jsonl`: one schema-valid deep record per line;
+- `<output>/assets/proposal-index.csv`: compact inventory of discovered proposals.
 
-- Source directory used by the current inspection.
-- Analysis directory containing `inspection.md`.
-- Proposal range or a pilot selection rule.
+Do not create separate Markdown cards or proposal directories.
 
-If `inspection.md` does not locate proposal, candidate, and evaluation evidence, stop and rerun `inspect-evolution-run`.
-
-## Required output
-
-Validate every JSON record against the [proposal record schema](../../schemas/proposal-record.schema.json).
-
-Use the [proposal card template](../../templates/proposal-card.md) as a minimum-content guide, not a rigid outline.
-
-Each proposal record must contain evidence, reason, solution, outcome, and response nodes, including an explicit `not_identifiable` assertion when a node cannot be recovered.
-
-Each readable card must preserve the proposal boundary, evidence boundary, assertion status, confidence, and source locators.
-
-The synthesis must state the analyzed scope, dominant proposal patterns, recurrent breaks in the chain, and the strongest evidence limitations.
-
-Choose additional sections, examples, and cross-card metrics according to the user's question and observed patterns.
-
-Do not add generic categories or metrics that do not support a conclusion.
+Validate each JSONL object against the [proposal record schema](../../schemas/proposal-record.schema.json). Use the [proposal chains report template](../../templates/proposal-chains-report.md) as a minimum structure.
 
 ## Proposal unit
 
-Treat the smallest optimizer action that connects evidence or context to a proposed artifact change as one proposal.
+A proposal is the smallest optimizer action that connects evidence or context to a proposed artifact change. One iteration or coding-agent session may contain multiple proposals, and one proposal may produce zero, one, or multiple candidates.
 
-A proposal may produce zero, one, or multiple target candidates.
+Justify boundaries with event spans, session identifiers, timestamps, iteration numbers, candidate snapshots, or method logs. Do not force one proposal per iteration.
 
-An iteration may contain multiple proposals, and a long coding-agent session may contain several proposed changes.
+## Chain
 
-Use event spans, session identifiers, timestamps, iteration numbers, candidate snapshots, or method logs to justify the chosen boundary.
+Reconstruct five nodes:
+
+1. **Evidence:** Information the optimizer actually used before generation.
+2. **Reason:** The optimizer's diagnosis or opportunity claim.
+3. **Solution:** Intended change and materialized change, separated when they differ.
+4. **Outcome:** Aligned evaluation context, metric, comparison, and candidate identity.
+5. **Response:** Observable promotion, rejection, rollback, continued mutation, branch switch, or run termination.
+
+Mark a missing node `not_identifiable`. Do not fill temporal gaps with hindsight.
 
 ## Evidence boundary
 
-Before interpreting a proposal, separate:
+Separate optimizer-visible information before generation, information produced during generation, evaluation observed afterward, and post-hoc or sealed information never visible online.
 
-- Information visible to the optimizer before generation.
-- Information produced during generation.
-- Evaluation observed after generation.
-- Post-hoc or sealed information never visible online.
+Use assertion statuses exactly as defined by the schema:
 
-This boundary prevents hindsight from being rewritten as optimizer reasoning.
-
-## Chain nodes
-
-### Evidence
-
-Record failures, traces, scores, candidate comparisons, archive entries, or other observations that the optimizer actually used.
-
-Do not include every available artifact when there is no evidence that it informed the proposal.
-
-### Reason
-
-Record the optimizer's explanation of why the evidence indicates a problem or opportunity.
-
-Use `optimizer_claimed` when the optimizer states the diagnosis.
-
-Use `analyst_inferred` only for a separately identified post-hoc interpretation.
-
-### Solution
-
-Record the intended change and the actual materialized change.
-
-If intent and implementation differ, use separate assertions.
-
-Connect the solution to source and target candidates when possible.
-
-### Outcome
-
-Record evaluation context, metric, comparison candidate, task set, repetitions, and content identity.
-
-Separate acceptance minibatch, full development evaluation, repeated measurements, and held-out test.
-
-Aggregate improvement does not prove that cited failures were repaired.
-
-### Response
-
-Record what the optimizer did after observing the outcome.
-
-Possible responses include promotion, rejection, rollback, another mutation on the same source, branch switch, combination, or no observable response.
-
-Use `not_identifiable` when the run ends or later history is missing.
-
-## Assertion statuses
-
-- `observed` means runtime or source artifacts directly establish the assertion.
-- `optimizer_claimed` means the optimizer states the assertion but artifacts do not independently establish it.
-- `analyst_inferred` means the analysis derives the assertion post-hoc from cited evidence.
-- `not_identifiable` means the available artifacts cannot answer the node question.
+- `observed`: directly established by runtime or source artifacts;
+- `optimizer_claimed`: stated by the optimizer but not independently established;
+- `analyst_inferred`: post-hoc inference with cited evidence;
+- `not_identifiable`: unavailable from the artifacts.
 
 Every non-missing assertion requires reopenable evidence.
 
-## Workflow
+## Inventory and deep scope
 
-1. Select a small representative proposal set, commonly three to five proposals for a new method.
-2. Justify each proposal boundary from event or artifact evidence.
-3. Establish source candidates, target candidates, and the optimizer-visible evidence boundary.
-4. Extract evidence, reason, solution, outcome, and response assertions.
-5. Mark unrecoverable nodes `not_identifiable` instead of filling gaps by inference.
-6. Validate every record against the proposal schema.
-7. Render one readable card per record.
-8. Synthesize the most consequential cross-card patterns and chain failures.
-9. Scale to more proposals only when proposal boundaries, evidence boundaries, and assertion statuses apply consistently.
+Inventory every identifiable proposal boundary cheaply, then deeply reconstruct a smaller evidence-rich or user-selected subset.
+
+If the user does not specify the subset, select three to five proposals that cover consequential diversity such as promoted, rejected, invalid, early, late, or branch-changing proposals. State deep coverage as analyzed proposals over inventoried proposals.
+
+Write `proposal-index.csv` with this exact header:
+
+```text
+proposal,iteration,target_count,materialized,evaluated,response_observed,deep_analyzed
+```
+
+- `iteration` is a non-negative integer or empty when unavailable.
+- Counts are non-negative integers.
+- Boolean fields are `true` or `false`.
+- `evaluated` requires an aligned candidate evaluation, not merely any later score.
+- `response_observed` requires an observable later action; a missing later event is not deliberate abandonment.
+
+Reuse proposal and candidate aliases consistently across the index, records, and report.
+
+## Report
+
+Keep `proposal-chains.md` compact and understandable without reading `inspection.md`.
+
+Use a main table with at most five short columns:
+
+| Proposal | Target | Outcome | Response | Coverage |
+|---|---|---|---|---|
+
+Coverage is the number of identifiable chain nodes out of five.
+
+For each deeply analyzed proposal, present one embedded chain with exactly five bullets:
+
+- **Evidence [status]:** one concise assertion;
+- **Reason [status]:** one concise assertion;
+- **Solution [status]:** one concise assertion;
+- **Outcome [status]:** one concise assertion;
+- **Response [status]:** one concise assertion.
+
+Add one short interpretation only when it supports a conclusion. Put complete assertions, confidence, alternatives, and evidence arrays in JSONL rather than repeating them in the report.
+
+Summarize cross-proposal patterns around four questions:
+
+1. Did available evidence support the diagnosis?
+2. Did the materialized solution address the diagnosis?
+3. Did the outcome evaluate the claimed change?
+4. Did the later response match the observed outcome?
+
+Report only patterns supported by multiple proposals. Define one short source-root alias and use no more than three concise evidence locators per subsection where possible.
 
 ## Common errors
 
-- Using a later test score as proposal evidence.
-- Treating a candidate comment as an independently verified diagnosis.
-- Aligning an outcome to a label instead of candidate content.
-- Ignoring rejected or unmaterialized proposals.
-- Describing no later event as deliberate abandonment.
-- Calling a targeted repair successful without checking the cited failures.
-- Treating a historical candidate as influential merely because it was available.
+- Using a later test result as proposal evidence.
+- Treating optimizer text as an independently verified diagnosis.
+- Aligning an outcome by a stale label instead of candidate content.
+- Ignoring rejected, invalid, or unmaterialized proposals.
+- Calling a targeted repair successful without testing the cited failure.
+- Treating an available historical candidate as influential without evidence.
 
-## Quality checks
+## Completion boundary
 
-Before accepting a proposal record, check its proposal boundary, optimizer-visible evidence, candidate identity alignment, assertion status, outcome context, and whether the response was actually observed.
+Finish when the proposal inventory is bounded, the deep subset and coverage are explicit, each JSONL record validates, missing nodes remain explicit, and the report separates representative chains from cross-proposal conclusions.
 
-## Boundary and completion
-
-This skill owns proposal-scoped reasoning and temporal response.
-
-It may record the evaluation attached to one proposal, but `analyze-evolution-performance` owns run-level aggregation and comparison.
-
-It may name source candidates needed to understand a proposal, but `analyze-candidate-lineage` owns systematic source-to-target relation classification.
-
-Finish when the selected proposal scope is covered, every record is schema-valid and evidence-backed, and missing chain nodes are explicit.
+Use `analyze-candidate-lineage` for systematic source-to-target relations. Use `analyze-evolution-performance` for run-level metrics.

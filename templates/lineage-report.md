@@ -1,40 +1,41 @@
-# Candidate Lineage Analysis
-
-Status: Draft.
-
-Purpose: Summarize evidence-backed historical candidate relations and the limits of source retrieval.
+# <Method> on <task>: candidate lineage
 
 ## 1. Scope
 
-List target candidates, source-history range, source directory, and schema used.
+Define the question, runs, selected targets, historical range, source-root alias, and shortlist strategy.
 
-## 2. Source retrieval
+## 2. TL;DR
 
-Explain:
+State the dominant origin pattern, strongest reusable influence pattern, and main evidence limit.
 
-- Shortlist strategies.
-- Historical candidates examined.
-- Candidates or artifacts that could not be read.
-- Likely coverage limitations.
+## 3. Concepts
 
-## 3. Relation summary
+Briefly define candidate, source, target, relation, and confidence for a reader unfamiliar with lineage analysis.
 
-| Relation | Records | Main interpretation |
-|---|---:|---|
-| <relation> | <count> | <interpretation> |
+## 4. Coverage and main results
 
-## 4. Representative relations
+Report targets analyzed, historical candidates considered, relation count, and unresolved targets.
 
-For each important record, identify target, source, subject, relation, evidence, and confidence.
+Use a short relation summary table only when its cells remain atomic.
 
-## 5. Structural summaries
+![Candidate lineage](assets/lineage.png)
 
-Derive content unchanged, single implementation base, multiple implementation bases, fresh construction, or origin unresolved from the relation records and origin evidence.
+Explain the node roles, edge encoding, and what subgraph is omitted.
 
-## 6. Unresolved relations
+### <target>
 
-Explain ambiguous influence and missing source evidence.
+- **Origin:** <structural interpretation and confidence>
+- **Influences:** <at most three consequential relations>
+- **Interpretation:** <what was preserved, combined, or rejected>
 
-## 7. Pilot limits
+Repeat the three bullets for each selected target.
 
-State which evidence or taxonomy gaps must be resolved before scaling to more candidates.
+## 5. Cross-target analysis
+
+Begin with conclusions supported by multiple targets, then give concise evidence.
+
+## 6. Unresolved origins and limitations
+
+State only missing evidence, incomplete retrieval, ambiguous influence, and generalization limits that change interpretation.
+
+Link the complete records and graph data in `assets/`.

@@ -72,7 +72,7 @@
 
 证据位置：各 run 的 `workspace/history/scores.jsonl`、`workspace/RESUME.json#/method_state/frontier` 和返回候选源码。
 
-完整候选数据见 [performance-points.csv](performance-points.csv)。
+完整候选数据见 [performance-points.csv](assets/performance-points.csv)。
 
 ## 5. 实验分析
 
@@ -88,7 +88,7 @@
 
 ### 5.2 Performance over iterations
 
-![Performance over iterations](performance-by-iteration.png)
+![Performance over iterations](assets/performance-by-iteration.png)
 
 结论：三条历史最佳曲线都在前 7 个 iterations 内进入平台期，后半程没有产生新的最高 Dev 准确率。
 
@@ -96,7 +96,7 @@
 
 ### 5.3 Performance-cost frontier
 
-![Performance-cost frontier](performance-vs-cost.png)
+![Performance-cost frontier](assets/performance-vs-cost.png)
 
 结论：三个 runs 都找到了同时优于初始 worker 的候选，平均 Dev 提高 5.80 个百分点，平均成本下降 46.1%。
 

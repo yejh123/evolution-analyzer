@@ -36,7 +36,7 @@ See [`example/`](example/) for a complete inspection and performance-analysis ou
 
 Skills may read the same artifacts, but they must not duplicate conclusions owned by another skill.
 
-For example, a proposal card may record the score observed after one proposal, while the performance report owns aggregate score comparisons across the run.
+For example, a proposal record may contain the score observed after one proposal, while the performance report owns aggregate score comparisons across the run.
 
 ## Outputs
 
@@ -45,9 +45,9 @@ All paths below are relative to a user-selected analysis directory.
 | Skill | Required output | Optional output |
 |---|---|---|
 | `inspect-evolution-run` | `inspection.md` | None |
-| `analyze-evolution-performance` | `performance.md`, `performance-points.csv`, `performance-by-iteration.png` | `performance-vs-cost.png` when aligned candidate cost exists |
-| `analyze-candidate-lineage` | `lineage/report.md`, `lineage/records/*.json` | None |
-| `analyze-proposal-chains` | `proposals/report.md`, `proposals/records/*.json`, `proposals/cards/*.md` | None |
+| `analyze-evolution-performance` | `performance.md`, `assets/performance-points.csv`, `assets/performance-by-iteration.png` | `assets/performance-vs-cost.png` when aligned candidate cost exists |
+| `analyze-candidate-lineage` | `lineage.md`, `assets/lineage-records.jsonl`, `assets/lineage-nodes.csv`, `assets/lineage-edges.csv`, `assets/lineage.png` | None |
+| `analyze-proposal-chains` | `proposal-chains.md`, `assets/proposal-records.jsonl`, `assets/proposal-index.csv` | None |
 
 Each skill follows the user's requested report language even though the reusable skill instructions are written in English.
 

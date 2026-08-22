@@ -1,182 +1,131 @@
 ---
 name: analyze-candidate-lineage
-description: Classify evidence-backed relations from historical candidates to selected target candidates in an inspected meta-optimization run. Use for editing-base, implementation-reuse, idea-reuse, negative-reference, content-equivalence, and unresolved-influence questions.
+description: Reconstruct evidence-backed historical candidate relations for selected targets in an inspected meta-optimization run. Use to distinguish editing bases, implementation reuse, idea reuse, negative reference, content equivalence, and unresolved influence.
 ---
 
 # Analyze Candidate Lineage
 
-## Purpose
+## Goal
 
-Explain which historical candidates influenced selected target candidates and in what role.
+Explain which historical candidates influenced selected target candidates and how.
 
-Write records to `<analysis-directory>/lineage/records/*.json` and the synthesis to `<analysis-directory>/lineage/report.md`.
+Read `<output>/inspection.md` first, then reopen candidate artifacts, events, proposer traces, and source files needed for lineage evidence. Do not modify the source run.
 
-Do not modify the source directory.
+## Outputs
 
-Follow the user's requested output language for prose fields and reports.
+Write:
 
-## Inputs
+- `<output>/lineage.md`: self-contained report in the requested language;
+- `<output>/assets/lineage-records.jsonl`: one schema-valid relation per line;
+- `<output>/assets/lineage-nodes.csv`: nodes shown in the graph;
+- `<output>/assets/lineage-edges.csv`: graph edges derived from the records;
+- `<output>/assets/lineage.png`: candidate relation graph with English labels.
 
-- Source directory used by the current inspection.
-- Analysis directory containing `inspection.md`.
-- Target candidate range or a pilot selection rule.
+Validate each JSONL object against the [lineage record schema](../../schemas/lineage-record.schema.json). Use the [lineage report template](../../templates/lineage-report.md) as a minimum structure.
 
-If `inspection.md` does not identify candidate artifacts and available history, stop and rerun `inspect-evolution-run`.
+## Analysis unit
 
-## Required output
+One record describes one source candidate, one target candidate, one relation, and one specific subject such as an editing base, mechanism, idea, or rejected failure pattern.
 
-Validate every JSON record against the [lineage record schema](../../schemas/lineage-record.schema.json).
-
-Use the [lineage report template](../../templates/lineage-report.md) as a minimum-content guide, not a rigid outline.
-
-Each JSON record must describe one source candidate, one target candidate, one relation, one specific subject, and reopenable evidence.
-
-The report must state the target scope, source-retrieval strategy and coverage, relation summary, representative evidence, structural interpretation, and unresolved origins.
-
-Choose the report ordering and additional themes according to the strongest findings.
-
-Do not create records for unsupported possibilities or add report sections with no analytical consequence.
-
-## Unit of analysis
-
-One lineage record describes one source candidate, one target candidate, and one specific subject.
-
-The subject can be a mechanism, idea, file-level implementation, or failure pattern.
-
-Do not force all influence between a pair of candidates into one record.
-
-Create separate records when the same source has different roles for different subjects.
+Create separate records when one source has different roles for different subjects. Do not create records for unsupported possibilities.
 
 ## Relation taxonomy
 
-### `content_equivalent`
+| Relation | Use only when |
+|---|---|
+| `content_equivalent` | A digest or direct comparison establishes identical behavioral content. |
+| `editing_base` | The target was edited from the source workspace or artifact. |
+| `implementation_reuse` | A concrete implementation or identifiable mechanism transferred from a source that was not the editing base. |
+| `idea_reuse` | Proposer evidence connects a source strategy to the target without identifiable implementation transfer. |
+| `negative_reference` | The target explicitly removes, avoids, or reverses a source mechanism. |
+| `influence_unresolved` | Influence is established, but its specific role cannot be distinguished. |
 
-Use when the behavioral content of the source and target is identical.
+Use the most specific supported relation. Prefer `editing_base` over reuse for content inherited through the editing base, and implementation reuse over idea reuse when code or a concrete mechanism transferred.
 
-Prefer a digest over the documented behavioral surface.
-
-Do not use this relation solely because names, scores, or descriptions match.
-
-### `editing_base`
-
-Use when the target's editing process started from the source working tree or source artifact.
-
-Strong evidence includes a declared parent, copy or checkout event, version-control base, or proposer action that opens the source as the editable workspace.
-
-Code similarity alone is supporting evidence, not definitive proof.
-
-This relation describes the generation process, so it can remain true even when most source files were rewritten.
-
-### `implementation_reuse`
-
-Use when the target incorporates a concrete implementation or identifiable mechanism from a source that is not its editing base.
-
-Identify what was reused and where it appears in both candidates.
-
-An abstractly similar goal is not implementation reuse.
-
-### `idea_reuse`
-
-Use when proposer evidence shows that the target adopts an abstract strategy from the source without identifiable implementation transfer.
-
-The evidence must connect the source idea to the target design.
-
-Similarity noticed only after generation is insufficient.
-
-### `negative_reference`
-
-Use when the target deliberately removes, avoids, or reverses a source mechanism because it was considered harmful or unsuccessful.
-
-The source must function as an explicit contrast, not merely be an older poor candidate.
-
-### `influence_unresolved`
-
-Use when evidence shows that the source influenced the target, but available artifacts cannot distinguish editing base, implementation reuse, idea reuse, or negative reference.
-
-Describe the ambiguity in the summary.
-
-Do not use this relation for a merely plausible or visible source.
-
-## Relation decision rules
-
-For one source-target-subject relation, apply the most specific supported relation.
-
-Use `editing_base` instead of `implementation_reuse` when the same subject was inherited through the editing base.
-
-Use `implementation_reuse` instead of `idea_reuse` when an identifiable implementation transferred.
-
-Use `negative_reference` when the target explicitly rejects the source subject, even if both candidates address the same goal.
-
-Use `influence_unresolved` only after influence itself is established.
-
-No emitted relation does not prove no historical relation.
+Similarity alone does not establish influence. Context visibility alone does not establish influence. A missing editing base does not establish fresh construction.
 
 ## Source retrieval
 
-Do not compare every target against every historical candidate with an LLM.
+Do not compare every target with every historical candidate using an LLM. Shortlist sources from:
 
-Build a sparse source shortlist in this order:
+1. Declared or content-inferred parents.
+2. Candidates opened, named, compared, copied, or cited during generation.
+3. Distinctive shared implementation fragments.
+4. Earlier candidates that introduced the same rare mechanism.
 
-1. Explicit or content-inferred parent.
-2. Candidates the proposer opened, named, compared, or copied.
-3. Candidates cited in target source, comments, plans, or commit messages.
-4. Candidates with distinctive shared implementation fragments.
-5. Candidates that introduced the same rare mechanism.
+State the target selection, historical range considered, shortlist strategy, and unreadable or missing evidence.
 
-Record shortlist methods, the number or range of historical candidates considered, unreadable artifacts, and coverage limitations.
+If the user does not specify targets, select three to five consequential candidates that provide useful diversity, such as returned, accepted, rejected, early, late, or structurally distinct candidates. Do not claim exhaustive lineage from a pilot.
 
-Context visibility alone is not evidence of influence.
+## CSV contracts
 
-## Candidate-level structural interpretation
+Write `lineage-nodes.csv` with this exact header:
 
-Derive structural summaries only after relation extraction:
+```text
+run,candidate,iteration,role,is_target
+```
 
-| Evidence | Structural interpretation |
-|---|---|
-| At least one `content_equivalent` relation | Content unchanged relative to the named source |
-| Exactly one `editing_base` | Single implementation base |
-| Multiple `editing_base` relations | Multiple implementation bases |
-| One `editing_base` plus reuse relations | Single base with historical reuse |
-| No `editing_base` plus explicit blank or template creation | Fresh construction |
-| No `editing_base` and incomplete origin evidence | Origin unresolved |
+- `iteration` is a non-negative integer or empty when unavailable.
+- `role` is `candidate`, `initial`, `final`, or `initial_final`.
+- `is_target` is `true` or `false`.
+- Include every source and target referenced by an edge.
 
-A missing editing base is not evidence of fresh construction.
+Write `lineage-edges.csv` with this exact header:
 
-## Edge cases
+```text
+run,source,target,relation,subject,confidence
+```
 
-For a merge-like target, use multiple `editing_base` records only when more than one working implementation materially served as a base.
+Every edge must correspond to one JSONL record. Reuse the same run and candidate aliases in the report, both CSV files, and graph.
 
-Use one `editing_base` plus `implementation_reuse` records when one workspace was primary and other candidates donated mechanisms.
+## Structural interpretation
 
-Do not emit a relation merely because a candidate was visible in a full archive.
+Derive a target summary only after relation extraction:
 
-For identical content with different scores, emit `content_equivalent` and leave score variation to the performance analysis.
+- Any `content_equivalent` record means content is unchanged relative to that source.
+- One `editing_base` means a single implementation base.
+- One editing base plus reuse records means a base with historical reuse.
+- Multiple editing bases require direct evidence of multiple material bases.
+- Fresh construction requires explicit blank or template creation.
+- Otherwise report the origin as unresolved.
 
-Do not create a semantic improvement relation from score movement.
+## Report
 
-## Confidence
+Keep `lineage.md` compact and understandable without reading `inspection.md`.
 
-- High means direct runtime or source evidence establishes the relation.
-- Medium means multiple consistent evidence items support an inference.
-- Low means limited evidence supports a plausible relation that remains worth recording as uncertain.
+For each target, use exactly three bullets:
 
-Low confidence still requires reopenable evidence.
+- **Origin:** structural interpretation and confidence;
+- **Influences:** at most three consequential relations;
+- **Interpretation:** what the target preserved, combined, or rejected.
 
-## Workflow
+Summarize cross-target patterns only when supported by multiple targets. Put complete relation rows and evidence in the assets, not the report. Define one short source-root alias and use no more than three concise evidence locators per subsection where possible.
 
-1. Select a small representative target set, commonly three to five candidates for a new method.
-2. Build and document a sparse historical source shortlist for each target.
-3. Analyze one source-target-subject relation at a time.
-4. Emit a record only when evidence supports influence or content equivalence.
-5. Validate every record against the lineage schema.
-6. Derive candidate-level structural interpretations from the emitted records and explicit origin evidence.
-7. Write the report around the most consequential relations, retrieval limitations, and unresolved origins.
-8. Scale to more candidates only when the retrieval strategy and relation definitions apply consistently.
+## Graph
 
-## Boundary and completion
+Render the graph with the bundled script:
 
-This skill owns historical source-to-target relations and candidate-level origin summaries derived from those relations.
+```bash
+python scripts/plot_lineage.py \
+  --nodes <output>/assets/lineage-nodes.csv \
+  --edges <output>/assets/lineage-edges.csv \
+  --output <output>/assets/lineage.png
+```
 
-It does not reconstruct the optimizer's complete reasoning chain, judge whether a proposal repaired an error, or aggregate performance.
+The graph shows source-to-target arrows. Edge color and line style encode the relation; opacity and width encode confidence. Node shape encodes candidate role, and target nodes have heavier borders. The script performs presentation only and must not infer relations.
 
-Finish when the selected target scope is covered, every record is schema-valid and evidence-backed, and unresolved origins are stated explicitly.
+Inspect the image for readable labels, correct arrow direction, relation legend, integer iteration ticks when available, and agreement with both CSV files.
+
+## Evidence and confidence
+
+- High confidence requires direct runtime, source, copy, digest, or proposer evidence.
+- Medium confidence requires multiple consistent evidence items.
+- Low confidence still requires reopenable evidence and an explicit uncertainty.
+
+Keep observed facts, optimizer claims, and analyst inference distinct. Do not infer causal performance benefit from lineage.
+
+## Completion boundary
+
+Finish when the selected targets are covered, every JSONL record validates, every graph edge maps to a record, the report and graph agree, and unresolved origins remain explicit.
+
+Use `analyze-proposal-chains` for optimizer reasoning and temporal response. Use `analyze-evolution-performance` for run-level metrics.
