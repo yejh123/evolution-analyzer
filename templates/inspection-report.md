@@ -1,78 +1,109 @@
-# Evolution Run Inspection
+# <Method> on <task>: <configuration> run inspection
 
 ## 1. Overview
 
-In one or two short paragraphs, explain:
+### 1.1 Experiment
 
-- what experiment the directory represents;
-- what worker artifact is optimized;
-- which method performs the optimization;
-- how many experimental units are in scope and how one unit is defined.
+Explain the downstream task, the evolving worker, and the meta-optimizer in plain language. Give the reader an intuitive model before implementation details.
 
-State the source directory, analysis date, and analyzer revision compactly.
+Define the experimental unit and state the exact runs in scope. State what this report does not analyze when that boundary prevents confusion.
 
-## 2. Experimental settings
+### 1.2 Scope and path conventions
 
-| Setting | Value | Evidence |
-|---|---|---|
-| Dataset and task | <value> | <path or code location> |
-| Meta-optimization method | <value> | <path or code location> |
-| Initial worker | <value> | <path or code location> |
-| Proposer model | <value> | <path or code location> |
-| Worker model | <value> | <path or code location> |
-| Optimization seeds | <value> | <path or code location> |
-| Search budget | <value> | <path or code location> |
-| Selection metric | <value> | <path or code location> |
-| Evaluation protocol | <value> | <path or code location> |
-| Source revisions | <value> | <path or code location> |
+- `ROOT`: `<full source path, written once>`.
+- `s0`, `s1`, and so on: `<seed-indexed run roots>`; use `r0`, `r1`, and so on when runs are not seed-indexed.
+- `CODE`: `<relevant source checkout, when used>`.
+- Evidence locators: JSON `#/field`, JSONL `#seq=N`, text or code `:line`.
 
-Add, remove, or split rows when the local method uses different settings. If the input contains several configurations, use a compact settings matrix after defining the experimental unit.
+State the analysis date and analyzer revision only when useful for reproducibility.
 
-## 3. Method execution
+## 2. Key concepts
 
-Summarize the implemented optimization loop in one sentence, then connect every stage to its concrete inputs and outputs:
+### 2.1 Actors and candidate identity
+
+- `<worker>`: <plain-language definition>.
+- `<proposer or optimizer>`: <plain-language definition>.
+- `<candidate name and stable identity>`: <explain the distinction>.
+- `<retained history or archive>`: <what it stores and who reads it>.
+
+### 2.2 Search lifecycle
+
+- `<experimental unit>`: <complete search scope>.
+- `<run segment or process attempt>`: <relationship to the experimental unit>.
+- `<iteration, checkpoint, stamp, or local equivalent>`: <define only terms used later>.
+
+At the end of this top-level section, cite no more than three representative evidence locators.
+
+## 3. Experimental settings
+
+### 3.1 Task and evolving artifact
+
+- <Dataset, task, harness, and split protocol.>
+- <Initial worker and a plain-language explanation of how it performs one task. Do not give only its local name.>
+- <What is editable and what remains fixed.>
+- <What train, dev, and test disclose, when applicable.>
+
+### 3.2 Optimizer and models
+
+- <Method entrypoint and important arguments.>
+- <Proposer, worker, evaluator, or other model roles.>
+- <Seeds, budgets, and execution settings that affect the protocol.>
+
+### 3.3 Search and evaluation protocol
+
+- <Search budget and stopping rule.>
+- <Candidate validation and evaluation sequence.>
+- <Retention, selection, and final submission rule.>
+
+Across this top-level section, use at most nine bullets. End the section with one evidence line containing no more than three representative locators.
+
+## 4. Method execution
+
+### 4.1 Nominal flow
+
+Use a numbered list of actual state transitions. Each item names the concrete input and action, then the output and its next consumer.
+
+1. **<Step name>.** <Input artifact or state and action.> <Output artifact or state and next use.>
+2. **<Step name>.** <Input artifact or state and action.> <Output artifact or state and next use.>
+
+Use five to eight steps when that matches the method. Do not force stages that do not exist.
+
+Give one representative evidence line for the entire top-level section and identify when code is only supporting context.
+
+### 4.2 Observed run state
+
+Use a table only when the values remain short:
+
+| Run | Segments | Max attempted step | Latest checkpoint | Errors | Final status |
+|---|---:|---:|---:|---:|---|
+| <run> | <n> | <value> | <value> | <n> | <status> |
+
+Adapt or omit inapplicable columns. Follow the table with at most three sentences about what the shared status does and does not establish. Do not add a separate narrative for every run.
+
+## 5. Directory structure
+
+### 5.1 Compact tree
 
 ```text
-<input artifact or state>
-  -> <implemented step>
-  -> <output artifact or state>
-  -> <next implemented step>
-```
-
-Use actual source-relative paths in the flow and table. If an output exists only in memory or in an event stream, label it explicitly.
-
-| Step | Input artifacts or state | Operation | Output artifacts or state and next use |
-|---|---|---|---|
-| <implemented step> | <exact paths or runtime state> | <action and code location> | <exact paths or state, meaning, and next consumer> |
-
-Explain only the stages implemented by this method. The table must make clear what feedback the optimizer can observe, what each step produces, how the output changes retained candidate state, and when the final worker is selected.
-
-## 4. Directory structure
-
-Show only the paths needed to understand the run:
-
-```text
-<run-directory>/
-|-- <settings or summary>
-|-- <runtime trace>
+<run-alias>/
+|-- <summary>
+|-- <trace>
 `-- <workspace or state>
     |-- <current worker>
-    |-- <candidate history>
-    `-- <selection state>
+    |-- <history or archive>
+    `-- <versioned candidates>
 ```
 
-| Path | Persistent contents | Created or updated by |
-|---|---|---|
-| `<relative path>` | <what is stored> | <method step from Section 3> |
+### 5.2 Artifact responsibilities
 
-## 5. Key concepts
+- `<path>`: <what it stores and why it matters>.
+- `<path>`: <what it stores and why it matters>.
 
-| Local term | Meaning in this experiment | Evidence |
-|---|---|---|
-| <term or identifier> | <concise local definition> | <path or code location> |
+List at most seven artifacts or artifact groups needed to understand the method and run state. Do not repeat the chronology from Section 4. End the top-level section with no more than three representative evidence locators.
 
-Define only concepts needed to understand this experiment.
+## 6. Key conclusions and interpretation limits
 
-## Interpretation limits
+- <A direct conclusion or boundary that materially changes interpretation.>
+- <A direct conclusion or boundary that materially changes interpretation.>
 
-Include this section only when an unresolved issue materially affects the method description. Keep it to the smallest set of consequential limits.
+Keep at most three bullets and only consequential conclusions or limits. Do not explain a configuration label merely because its definition is absent. Omit the section when no consequential boundary exists. Cite no more than three representative evidence locators across the section.
