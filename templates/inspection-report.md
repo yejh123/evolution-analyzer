@@ -10,8 +10,8 @@ Define the experimental unit and state the exact runs in scope. State what this 
 
 ### 1.2 Scope and path conventions
 
-- `ROOT`: `<full source path, written once>`.
-- `s0`, `s1`, and so on: `<seed-indexed run roots>`; use `r0`, `r1`, and so on when runs are not seed-indexed.
+- `ROOT`: `<full path to the single run or scoped collection>`.
+- `<run aliases>`: <define only for a collection; omit for one run>.
 - `CODE`: `<relevant source checkout, when used>`.
 - Evidence locators: JSON `#/field`, JSONL `#seq=N`, text or code `:line`.
 
@@ -29,8 +29,8 @@ State the analysis date and analyzer revision only when useful for reproducibili
 ### 2.2 Search lifecycle
 
 - `<experimental unit>`: <complete search scope>.
-- `<run segment or process attempt>`: <relationship to the experimental unit>.
-- `<iteration, checkpoint, stamp, or local equivalent>`: <define only terms used later>.
+- `<proposal attempt, iteration, or local equivalent>`: <relationship to the experimental unit>.
+- `<retention, progress, or finalization term>`: <define only terms used later>.
 
 At the end of this top-level section, cite no more than three representative evidence locators.
 
@@ -72,26 +72,25 @@ Give one representative evidence line for the entire top-level section and ident
 
 ### 4.2 Observed run state
 
-Use a table only when the values remain short:
+Use a table only when the values remain short. Choose columns from the discovered lifecycle:
 
-| Run | Segments | Max attempted step | Latest checkpoint | Errors | Final status |
-|---|---:|---:|---:|---:|---|
-| <run> | <n> | <value> | <value> | <n> | <status> |
+| Unit | Attempts | Evaluated or retained | Invalid | Stop or final state |
+|---|---:|---:|---:|---|
+| <unit> | <value> | <value> | <value> | <status> |
 
-Adapt or omit inapplicable columns. Follow the table with at most three sentences about what the shared status does and does not establish. Do not add a separate narrative for every run.
+For collections, use one row per experimental unit. For one iterative run, use one row for the whole run. Replace or omit columns that have no local meaning; never invent segments, checkpoints, or a retained population. Follow the table with at most three sentences about what the status does and does not establish.
 
 ## 5. Directory structure
 
 ### 5.1 Compact tree
 
 ```text
-<run-alias>/
-|-- <summary>
-|-- <trace>
-`-- <workspace or state>
-    |-- <current worker>
-    |-- <history or archive>
-    `-- <versioned candidates>
+ROOT/
+|-- <configuration or summary>
+|-- <proposal or chronological records>
+|-- <candidate or evolving-artifact store>
+|-- <evaluation or feedback records>
+`-- <final selection artifacts>
 ```
 
 ### 5.2 Artifact responsibilities
