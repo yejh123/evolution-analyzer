@@ -1,0 +1,12 @@
+run,candidate,iteration,status,label,dev_performance_pct
+router-video-seed0,baseline,0,seed,Random router,7.3170731707
+router-video-seed0,candidate_0001,1,invalid,Task policy,
+router-video-seed0,candidate_0002,2,evaluated,Runtime fix,7.3170731707
+router-video-seed0,candidate_0003,3,evaluated,Lexical profiles,7.3170731707
+router-video-seed0,candidate_0004,4,final,Conservative gate,7.3170731707
+router-video-seed0,candidate_0005,5,frontier,Residual transfer,7.3170731707
+router-video-seed0,candidate_0006,6,frontier,Same-view filter,7.3170731707
+router-video-seed0,candidate_0007,7,frontier,LOO calibration,7.3170731707
+router-video-seed0,candidate_0008,8,evaluated,Same-task fallback,7.3170731707
+router-video-seed0,candidate_0009,9,frontier,Cross-task fallback,7.3170731707
+router-video-seed0,candidate_0010,10,frontier,Lower singleton gate,7.3170731707

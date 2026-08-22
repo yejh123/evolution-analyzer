@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Render an evidence-backed candidate lineage graph from compact CSV files."""
+"""Render one run's candidate lineage as a topological graph."""
 
 import argparse
 import csv
-from collections import defaultdict
-from dataclasses import dataclass
+import textwrap
+from collections import Counter, defaultdict
 from pathlib import Path
 
 import matplotlib
@@ -15,358 +15,272 @@ from matplotlib import pyplot as plt  # noqa: E402
 from matplotlib.axes import Axes  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import FancyArrowPatch  # noqa: E402
-from matplotlib.ticker import MaxNLocator  # noqa: E402
 
-NODE_COLUMNS = ("run", "candidate", "iteration", "role", "is_target")
-EDGE_COLUMNS = ("run", "source", "target", "relation", "subject", "confidence")
-VALID_ROLES = {"candidate", "initial", "final", "initial_final"}
+CsvRow = dict[str, str]
+Position = tuple[float, float]
+NODE_COLUMNS = (
+    "run",
+    "candidate",
+    "iteration",
+    "status",
+    "label",
+    "dev_performance_pct",
+)
+EDGE_COLUMNS = ("run", "source", "target", "relation", "confidence")
 RELATION_STYLES = {
-    "content_equivalent": ("#7A8799", "--"),
-    "editing_base": ("#3474D4", "-"),
-    "implementation_reuse": ("#2FA17A", "-"),
-    "idea_reuse": ("#8B70C9", ":"),
-    "negative_reference": ("#D9534F", "-."),
-    "influence_unresolved": ("#7A8799", ":"),
+    "implementation_base": ("#3474D4", "-", "Implementation base"),
+    "mechanism_source": ("#239B73", ":", "Mechanism source"),
+    "negative_example": ("#D8584B", "--", "Negative example"),
 }
-CONFIDENCE_STYLES = {
-    "high": (2.8, 0.95),
-    "medium": (2.0, 0.75),
-    "low": (1.4, 0.50),
+STATUS_STYLES = {
+    "seed": ("s", "#E5E9F0", "#667085", "Seed"),
+    "invalid": ("X", "#F4A261", "#B65D17", "Invalid"),
+    "evaluated": ("o", "#DFEAFA", "#3474D4", "Evaluated"),
+    "frontier": ("o", "#E3F3E9", "#27835A", "Final frontier"),
+    "final": ("D", "#F8D66D", "#A66A00", "Selected final"),
 }
-TEXT_COLOR = "#4E5E79"
-GRID_COLOR = "#DCE6F2"
-NODE_FILL = "#E8EEF7"
-TARGET_BORDER = "#1F2937"
-FIGURE_WIDTH = 12.0
-PANEL_HEIGHT = 3.2
-OUTPUT_DPI = 180
-NODE_SIZE = 150
-TARGET_NODE_SIZE = 210
-LABEL_LIMIT = 24
-SAME_ITERATION_GAP = 0.16
-VERTICAL_MARGIN = 0.45
-
-
-@dataclass(frozen=True)
-class CandidateNode:
-    """One candidate displayed in the lineage graph."""
-
-    run: str
-    candidate: str
-    iteration: int | None
-    role: str
-    is_target: bool
-
-
-@dataclass(frozen=True)
-class LineageEdge:
-    """One evidence-backed relation displayed in the lineage graph."""
-
-    run: str
-    source: str
-    target: str
-    relation: str
-    subject: str
-    confidence: str
+CONFIDENCE_STYLES = {"high": (3.0, 0.95), "medium": (2.2, 0.68)}
+TEXT_COLOR = "#344054"
+GRID_COLOR = "#E3EAF3"
+BRANCH_GAP = 1.45
+NODE_SIZE = 620
+MIN_FIGURE_WIDTH = 14.0
+MIN_FIGURE_HEIGHT = 8.0
+ITERATION_WIDTH = 1.55
+OUTPUT_DPI = 150
 
 
 def _parse_arguments() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Render a candidate lineage graph.")
+    parser = argparse.ArgumentParser(description="Render one candidate lineage graph.")
     parser.add_argument("--nodes", required=True, type=Path)
     parser.add_argument("--edges", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
-    parser.add_argument("--title", default="Candidate lineage")
+    parser.add_argument("--subtitle", default=None)
     return parser.parse_args()
 
 
-def _read_rows(csv_path: Path, expected_columns: tuple[str, ...]) -> list[dict[str, str]]:
+def _read_csv(csv_path: Path, columns: tuple[str, ...]) -> list[CsvRow]:
     if not csv_path.is_file():
         raise FileNotFoundError(f"CSV file does not exist: {csv_path}")
     with csv_path.open(encoding="utf-8", newline="") as csv_file:
         reader = csv.DictReader(csv_file)
-        if tuple(reader.fieldnames or ()) != expected_columns:
-            raise ValueError(f"CSV header must be: {','.join(expected_columns)}")
+        if tuple(reader.fieldnames or ()) != columns:
+            raise ValueError(f"CSV header must be: {','.join(columns)}")
         return list(reader)
 
 
-def _read_nodes(nodes_path: Path) -> list[CandidateNode]:
-    candidate_nodes: list[CandidateNode] = []
-    seen_candidates: set[tuple[str, str]] = set()
-    for row_number, row in enumerate(
-        _read_rows(nodes_path, NODE_COLUMNS), start=2
-    ):
-        run = row["run"].strip()
-        candidate = row["candidate"].strip()
-        role = row["role"].strip()
-        target_value = row["is_target"].strip().lower()
-        if not run or not candidate:
-            raise ValueError(f"Node row {row_number} must name run and candidate.")
-        if role not in VALID_ROLES:
-            raise ValueError(f"Node row {row_number} has invalid role: {role!r}.")
-        if target_value not in {"true", "false"}:
-            raise ValueError(f"Node row {row_number} has invalid is_target value.")
+def _load_graph(nodes_path: Path, edges_path: Path) -> tuple[list[CsvRow], list[CsvRow], str]:
+    nodes = _read_csv(nodes_path, NODE_COLUMNS)
+    edges = _read_csv(edges_path, EDGE_COLUMNS)
+    if not nodes:
+        raise ValueError("Node CSV is empty.")
+
+    runs = {node["run"] for node in nodes}
+    if len(runs) != 1:
+        raise ValueError("Each lineage graph must contain exactly one run.")
+    run = runs.pop()
+    candidates: set[str] = set()
+    for row_number, node in enumerate(nodes, start=2):
+        candidate = node["candidate"]
+        if not candidate or not node["label"] or candidate in candidates:
+            raise ValueError(f"Node row {row_number} is empty or duplicated.")
+        candidates.add(candidate)
         try:
-            iteration = int(row["iteration"]) if row["iteration"].strip() else None
+            iteration = int(node["iteration"])
+            performance = float(node["dev_performance_pct"]) if node["dev_performance_pct"] else None
         except ValueError as error:
-            raise ValueError(f"Node row {row_number} has invalid iteration.") from error
-        if iteration is not None and iteration < 0:
-            raise ValueError(f"Node row {row_number} has negative iteration.")
-        candidate_key = (run, candidate)
-        if candidate_key in seen_candidates:
-            raise ValueError(f"Duplicate node: {run}/{candidate}")
-        seen_candidates.add(candidate_key)
-        candidate_nodes.append(
-            CandidateNode(
-                run=run,
-                candidate=candidate,
-                iteration=iteration,
-                role=role,
-                is_target=target_value == "true",
-            )
-        )
-    if not candidate_nodes:
-        raise ValueError("Node CSV contains no candidates.")
-    return candidate_nodes
+            raise ValueError(f"Node row {row_number} has invalid numeric data.") from error
+        if iteration < 0 or node["status"] not in STATUS_STYLES:
+            raise ValueError(f"Node row {row_number} has invalid iteration or status.")
+        if performance is not None and not 0 <= performance <= 100:
+            raise ValueError(f"Node row {row_number} has invalid Dev performance.")
+
+    base_targets: set[str] = set()
+    for row_number, edge in enumerate(edges, start=2):
+        if edge["run"] != run or edge["source"] not in candidates or edge["target"] not in candidates:
+            raise ValueError(f"Edge row {row_number} has an invalid candidate reference.")
+        if edge["relation"] not in RELATION_STYLES or edge["confidence"] not in CONFIDENCE_STYLES:
+            raise ValueError(f"Edge row {row_number} has an invalid relation or confidence.")
+        if edge["relation"] == "implementation_base":
+            if edge["target"] in base_targets:
+                raise ValueError("A candidate cannot have multiple implementation bases.")
+            base_targets.add(edge["target"])
+    return nodes, edges, run
 
 
-def _read_edges(edges_path: Path) -> list[LineageEdge]:
-    lineage_edges: list[LineageEdge] = []
-    for row_number, row in enumerate(
-        _read_rows(edges_path, EDGE_COLUMNS), start=2
-    ):
-        run = row["run"].strip()
-        source = row["source"].strip()
-        target = row["target"].strip()
-        relation = row["relation"].strip()
-        subject = row["subject"].strip()
-        confidence = row["confidence"].strip()
-        if not run or not source or not target or not subject:
-            raise ValueError(f"Edge row {row_number} has an empty required field.")
-        if relation not in RELATION_STYLES:
-            raise ValueError(f"Edge row {row_number} has invalid relation: {relation!r}.")
-        if confidence not in CONFIDENCE_STYLES:
-            raise ValueError(
-                f"Edge row {row_number} has invalid confidence: {confidence!r}."
-            )
-        lineage_edges.append(
-            LineageEdge(
-                run=run,
-                source=source,
-                target=target,
-                relation=relation,
-                subject=subject,
-                confidence=confidence,
-            )
-        )
-    return lineage_edges
+def _choose_layout_parents(edges: list[CsvRow]) -> dict[str, str]:
+    priorities = {"implementation_base": 0, "mechanism_source": 1, "negative_example": 2}
+    choices: dict[str, tuple[int, str]] = {}
+    for edge in edges:
+        priority = priorities[edge["relation"]]
+        current_choice = choices.get(edge["target"])
+        if current_choice is None or priority < current_choice[0]:
+            choices[edge["target"]] = (priority, edge["source"])
+    return {target: source for target, (_, source) in choices.items()}
 
 
-def _validate_references(
-    candidate_nodes: list[CandidateNode], lineage_edges: list[LineageEdge]
-) -> None:
-    node_keys = {(node.run, node.candidate) for node in candidate_nodes}
-    for lineage_edge in lineage_edges:
-        for candidate in (lineage_edge.source, lineage_edge.target):
-            if (lineage_edge.run, candidate) not in node_keys:
-                raise ValueError(
-                    f"Edge references missing node: {lineage_edge.run}/{candidate}"
-                )
+def _assign_positions(nodes: list[CsvRow], edges: list[CsvRow]) -> dict[str, Position]:
+    layout_parents = _choose_layout_parents(edges)
+    iterations = {node["candidate"]: int(node["iteration"]) for node in nodes}
+    children: dict[str, list[str]] = defaultdict(list)
+    for target, source in layout_parents.items():
+        children[source].append(target)
+    for child_candidates in children.values():
+        child_candidates.sort(key=iterations.__getitem__)
+
+    roots = sorted((candidate for candidate in iterations if candidate not in layout_parents), key=iterations.__getitem__)
+    branch_positions: dict[str, float] = {}
+    visiting: set[str] = set()
+    next_leaf_position = 0.0
+
+    def place_candidate(candidate: str) -> float:
+        nonlocal next_leaf_position
+        if candidate in visiting:
+            raise ValueError("Lineage graph contains a cycle.")
+        visiting.add(candidate)
+        child_candidates = children.get(candidate, [])
+        if child_candidates:
+            child_positions = [place_candidate(child) for child in child_candidates]
+            branch_positions[candidate] = sum(child_positions) / len(child_positions)
+        else:
+            branch_positions[candidate] = next_leaf_position
+            next_leaf_position -= BRANCH_GAP
+        visiting.remove(candidate)
+        return branch_positions[candidate]
+
+    for root in roots:
+        place_candidate(root)
+        next_leaf_position -= BRANCH_GAP
+    return {candidate: (float(iteration), branch_positions[candidate]) for candidate, iteration in iterations.items()}
 
 
-def _group_by_run(values: list[CandidateNode] | list[LineageEdge]) -> dict[str, list]:
-    grouped_values: dict[str, list] = defaultdict(list)
-    for value in values:
-        grouped_values[value.run].append(value)
-    return dict(grouped_values)
-
-
-def _assign_positions(
-    candidate_nodes: list[CandidateNode],
-) -> dict[str, tuple[float, float]]:
-    sorted_nodes = sorted(
-        candidate_nodes,
-        key=lambda node: (
-            node.iteration is None,
-            node.iteration if node.iteration is not None else 0,
-            node.candidate,
-        ),
-    )
-    fallback_start = max(
-        (node.iteration for node in sorted_nodes if node.iteration is not None),
-        default=-1,
-    ) + 1
-    nodes_by_x: dict[float, list[CandidateNode]] = defaultdict(list)
-    for fallback_offset, candidate_node in enumerate(sorted_nodes):
-        x_position = float(
-            candidate_node.iteration
-            if candidate_node.iteration is not None
-            else fallback_start + fallback_offset
-        )
-        nodes_by_x[x_position].append(candidate_node)
-
-    positions: dict[str, tuple[float, float]] = {}
-    for x_position, same_iteration_nodes in nodes_by_x.items():
-        center = (len(same_iteration_nodes) - 1) / 2
-        for node_index, candidate_node in enumerate(same_iteration_nodes):
-            y_position = (node_index - center) * SAME_ITERATION_GAP
-            positions[candidate_node.candidate] = (x_position, y_position)
-    return positions
-
-
-def _short_label(candidate: str) -> str:
-    if len(candidate) <= LABEL_LIMIT:
+def _short_candidate_id(candidate: str) -> str:
+    if candidate == "baseline":
         return candidate
-    return f"{candidate[: LABEL_LIMIT - 1]}..."
+    suffix = candidate.rsplit("_", maxsplit=1)[-1]
+    return f"c{int(suffix)}" if suffix.isdigit() else candidate
 
 
-def _draw_edges(
-    axes: Axes,
-    lineage_edges: list[LineageEdge],
-    positions: dict[str, tuple[float, float]],
-) -> None:
-    for edge_index, lineage_edge in enumerate(lineage_edges):
-        color, line_style = RELATION_STYLES[lineage_edge.relation]
-        line_width, alpha = CONFIDENCE_STYLES[lineage_edge.confidence]
-        curve_sign = 1 if edge_index % 2 == 0 else -1
-        curve = curve_sign * (0.06 + 0.02 * (edge_index % 2))
+def _draw_edges(axes: Axes, edges: list[CsvRow], positions: dict[str, Position]) -> None:
+    for edge in edges:
+        color, line_style, _ = RELATION_STYLES[edge["relation"]]
+        line_width, alpha = CONFIDENCE_STYLES[edge["confidence"]]
+        curve = -0.12 if edge["relation"] == "negative_example" else 0.0
         arrow = FancyArrowPatch(
-            positions[lineage_edge.source],
-            positions[lineage_edge.target],
+            positions[edge["source"]],
+            positions[edge["target"]],
             arrowstyle="-|>",
             color=color,
             connectionstyle=f"arc3,rad={curve}",
             linestyle=line_style,
             linewidth=line_width,
             alpha=alpha,
-            mutation_scale=14,
-            shrinkA=10,
-            shrinkB=10,
+            mutation_scale=17,
+            shrinkA=15,
+            shrinkB=15,
             zorder=1,
         )
         axes.add_patch(arrow)
 
 
-def _draw_nodes(
-    axes: Axes,
-    candidate_nodes: list[CandidateNode],
-    positions: dict[str, tuple[float, float]],
-) -> None:
-    for candidate_node in candidate_nodes:
-        x_position, y_position = positions[candidate_node.candidate]
-        is_initial = candidate_node.role in {"initial", "initial_final"}
-        is_final = candidate_node.role in {"final", "initial_final"}
+def _draw_nodes(axes: Axes, nodes: list[CsvRow], positions: dict[str, Position]) -> None:
+    branch_counts = Counter(round(y_position, ndigits=3) for _, y_position in positions.values())
+    dominant_branch = branch_counts.most_common(1)[0][0]
+    for node in nodes:
+        candidate = node["candidate"]
+        x_position, y_position = positions[candidate]
+        marker, face_color, edge_color, _ = STATUS_STYLES[node["status"]]
         axes.scatter(
             x_position,
             y_position,
-            s=TARGET_NODE_SIZE if candidate_node.is_target else NODE_SIZE,
-            marker="D" if is_final else "o",
-            facecolor="white" if is_initial else NODE_FILL,
-            edgecolor=TARGET_BORDER if candidate_node.is_target else TEXT_COLOR,
-            linewidth=2.8 if candidate_node.is_target else 1.5,
+            s=NODE_SIZE,
+            marker=marker,
+            facecolor=face_color,
+            edgecolor=edge_color,
+            linewidth=2.8,
             zorder=3,
         )
-        label_offset = 11 if y_position >= 0 else -15
-        axes.annotate(
-            _short_label(candidate_node.candidate),
-            (x_position, y_position),
-            xytext=(0, label_offset),
-            textcoords="offset points",
-            ha="center",
-            va="bottom" if label_offset > 0 else "top",
-            fontsize=9,
+        place_above = round(y_position, ndigits=3) == dominant_branch and int(node["iteration"]) % 2 == 1
+        performance = node["dev_performance_pct"]
+        dev_label = f"Dev {float(performance):.2f}%" if performance else "Dev N/A"
+        label = "\n".join(textwrap.wrap(node["label"], width=18))
+        axes.text(
+            x_position,
+            y_position + (0.34 if place_above else -0.34),
+            f"{_short_candidate_id(candidate)}\n{label}\n{dev_label}",
             color=TEXT_COLOR,
+            fontsize=11.5,
+            fontweight="semibold",
+            ha="center",
+            va="bottom" if place_above else "top",
+            linespacing=1.15,
             zorder=4,
         )
 
 
-def _configure_axes(axes: Axes, run: str) -> None:
-    axes.set_title(run, fontsize=15, color=TEXT_COLOR, loc="left")
-    axes.set_xlabel("Iteration", fontsize=13, color=TEXT_COLOR)
-    axes.set_yticks([])
-    axes.xaxis.set_major_locator(MaxNLocator(integer=True))
-    axes.grid(axis="x", color=GRID_COLOR, linewidth=1.0)
-    axes.set_axisbelow(True)
-    for spine in axes.spines.values():
-        spine.set_visible(False)
-    axes.tick_params(axis="x", colors=TEXT_COLOR, labelsize=11)
-
-
 def _legend_handles() -> list[Line2D]:
-    handles = [
-        Line2D(
-            [0],
-            [0],
-            color=color,
-            linestyle=line_style,
-            linewidth=2.2,
-            label=relation,
-        )
-        for relation, (color, line_style) in RELATION_STYLES.items()
+    relations = [
+        Line2D([0], [0], color=color, linestyle=line_style, linewidth=3, label=label)
+        for color, line_style, label in RELATION_STYLES.values()
     ]
-    handles.append(
+    statuses = [
         Line2D(
             [0],
             [0],
-            marker="o",
+            marker=marker,
+            markerfacecolor=face_color,
+            markeredgecolor=edge_color,
+            markeredgewidth=2,
             color="none",
-            markerfacecolor=NODE_FILL,
-            markeredgecolor=TARGET_BORDER,
-            markeredgewidth=2.4,
-            markersize=9,
-            label="analysis target",
+            markersize=10,
+            label=label,
         )
-    )
-    return handles
+        for marker, face_color, edge_color, label in STATUS_STYLES.values()
+    ]
+    return relations + statuses
 
 
-def _render_graph(
-    candidate_nodes: list[CandidateNode],
-    lineage_edges: list[LineageEdge],
-    output_path: Path,
-    title: str,
-) -> None:
-    nodes_by_run = _group_by_run(candidate_nodes)
-    edges_by_run = _group_by_run(lineage_edges)
-    run_count = len(nodes_by_run)
-    figure, axes_value = plt.subplots(
-        nrows=run_count,
-        ncols=1,
-        figsize=(FIGURE_WIDTH, max(PANEL_HEIGHT, PANEL_HEIGHT * run_count)),
-        constrained_layout=True,
-        squeeze=False,
-    )
-    figure.suptitle(title, fontsize=22, color=TEXT_COLOR)
-    for axes, (run, run_nodes) in zip(axes_value.flat, nodes_by_run.items(), strict=True):
-        positions = _assign_positions(run_nodes)
-        _draw_edges(axes, edges_by_run.get(run, []), positions)
-        _draw_nodes(axes, run_nodes, positions)
-        _configure_axes(axes, run)
-        max_offset = max((abs(position[1]) for position in positions.values()), default=0)
-        axes.set_ylim(-VERTICAL_MARGIN - max_offset, VERTICAL_MARGIN + max_offset)
-    figure.legend(
-        handles=_legend_handles(),
-        loc="outside lower center",
-        ncols=4,
-        frameon=False,
-        fontsize=9,
-    )
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    figure.savefig(output_path, dpi=OUTPUT_DPI, facecolor="#FAFCFF")
-    plt.close(figure)
+def _style_axes(axes: Axes, nodes: list[CsvRow], positions: dict[str, Position], subtitle: str) -> None:
+    iterations = [int(node["iteration"]) for node in nodes]
+    branches = [position[1] for position in positions.values()]
+    axes.set_title("Candidate Lineage", color=TEXT_COLOR, fontsize=24, fontweight="bold", loc="left", pad=22)
+    axes.text(0.0, 1.01, subtitle, color="#667085", fontsize=14, transform=axes.transAxes, ha="left", va="bottom")
+    axes.set_xlabel("Iteration", color=TEXT_COLOR, fontsize=16, labelpad=14)
+    axes.set_xticks(range(min(iterations), max(iterations) + 1))
+    axes.tick_params(axis="x", colors="#667085", labelsize=13)
+    axes.set_yticks([])
+    axes.grid(axis="x", color=GRID_COLOR, linewidth=1.2, alpha=0.85)
+    axes.set_axisbelow(True)
+    for spine in ("left", "right", "top"):
+        axes.spines[spine].set_visible(False)
+    axes.spines["bottom"].set_color("#C9D4E2")
+    axes.set_xlim(min(iterations) - 0.5, max(iterations) + 0.5)
+    axes.set_ylim(min(branches) - 1.35, max(branches) + 1.35)
 
 
 def main() -> None:
-    """Read lineage CSV files and render the candidate relation graph."""
+    """Read lineage CSV files and render one run's graph."""
+
     arguments = _parse_arguments()
-    candidate_nodes = _read_nodes(arguments.nodes)
-    lineage_edges = _read_edges(arguments.edges)
-    _validate_references(candidate_nodes, lineage_edges)
-    _render_graph(
-        candidate_nodes=candidate_nodes,
-        lineage_edges=lineage_edges,
-        output_path=arguments.output,
-        title=arguments.title,
+    nodes, edges, run = _load_graph(arguments.nodes, arguments.edges)
+    positions = _assign_positions(nodes, edges)
+    iteration_count = max(int(node["iteration"]) for node in nodes) + 1
+    branch_count = len({position[1] for position in positions.values()})
+    figure_size = (
+        max(MIN_FIGURE_WIDTH, iteration_count * ITERATION_WIDTH),
+        max(MIN_FIGURE_HEIGHT, branch_count * BRANCH_GAP + 3.0),
     )
+    figure, axes = plt.subplots(figsize=figure_size)
+    figure.patch.set_facecolor("#FFFFFF")
+    axes.set_facecolor("#FFFFFF")
+    _draw_edges(axes=axes, edges=edges, positions=positions)
+    _draw_nodes(axes=axes, nodes=nodes, positions=positions)
+    _style_axes(axes=axes, nodes=nodes, positions=positions, subtitle=arguments.subtitle or run)
+    figure.legend(handles=_legend_handles(), loc="lower center", ncol=8, frameon=False, fontsize=11, bbox_to_anchor=(0.5, 0.01))
+    figure.subplots_adjust(left=0.04, right=0.98, top=0.86, bottom=0.17)
+    arguments.output.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(arguments.output, dpi=OUTPUT_DPI, facecolor=figure.get_facecolor())
+    plt.close(figure)
 
 
 if __name__ == "__main__":

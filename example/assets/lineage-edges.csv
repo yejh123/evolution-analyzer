@@ -1,0 +1,14 @@
+run,source,target,relation,confidence
+router-video-seed0,baseline,candidate_0001,negative_example,high
+router-video-seed0,candidate_0001,candidate_0002,implementation_base,medium
+router-video-seed0,candidate_0002,candidate_0003,implementation_base,medium
+router-video-seed0,candidate_0003,candidate_0004,implementation_base,medium
+router-video-seed0,candidate_0004,candidate_0005,implementation_base,medium
+router-video-seed0,candidate_0005,candidate_0006,implementation_base,high
+router-video-seed0,candidate_0006,candidate_0007,implementation_base,high
+router-video-seed0,candidate_0006,candidate_0008,implementation_base,high
+router-video-seed0,candidate_0007,candidate_0008,negative_example,high
+router-video-seed0,candidate_0006,candidate_0009,implementation_base,high
+router-video-seed0,candidate_0008,candidate_0009,negative_example,high
+router-video-seed0,candidate_0006,candidate_0010,implementation_base,high
+router-video-seed0,candidate_0009,candidate_0010,negative_example,high
