@@ -2,67 +2,67 @@
 
 ## 1. Scope
 
-Explain the quantitative question, experimental units, source directory, inclusion rule, and exclusions.
+Define the question, experimental units, source alias, inclusion rule, and metric visibility.
 
-Define the outcome metric, optimizer-visible metric, candidate cost, their directions, and their evaluation splits. State when a metric is unavailable.
-
-Define `ROOT` once and use short aliases afterward.
+Name the outcome, optimization performance, candidate cost, directions, splits, and units.
 
 ## 2. TL;DR
 
-State the initial-to-final outcome, valid observation count, evolution pattern, and performance-cost finding in direct language.
+State the outcome, optimization-performance change, candidate-cost change, and strongest evidence limit.
 
-Include only qualifications that materially constrain those conclusions.
+## 3. Experimental setup
 
-## 3. Experimental settings
+Include only the task, evolved artifact, optimizer, worker, search budget, selection rule, and evaluation protocol needed to interpret the numbers.
 
-Use compact bullets or a small table. Include only settings needed to interpret the results:
+Define candidate validity and experimental-unit search status separately.
 
-- task, dataset, and evolved artifact;
-- experimental units and initial artifact;
-- optimizer, worker, and evaluator roles;
-- search budget and stopping rule;
-- optimization and outcome evaluation protocols;
-- identity and validity rules.
+## 4. Experimental results
 
-## 4. Main result
+### 4.1 Main result
 
-### 4.1 Primary outcome
+Use no more than five short columns. Remove a column when it is mostly unavailable.
 
-Name the outcome metric and direction. Present atomic units before any aggregate.
+| Run | Outcome | Optimization performance | Candidate cost | Status |
+|---|---:|---:|---:|---|
+| <run> | <final value or aligned change> | <initial to final> | <initial to final> | <search status> |
 
-| Unit | Initial outcome | Final outcome | Change | Identity | Outcome evidence | Search status |
-|---|---:|---:|---:|---|---|---|
-| <unit> | <value> | <value> | <change> | <changed, equivalent, unresolved> | <aligned, missing, unresolved> | <complete, partial, invalid> |
+State the overall conclusion first. Then explain outcome alignment, identity, missing values, and evidence.
 
-Adapt columns when aligned initial and final outcomes do not exist. Keep candidate-evaluation validity separate from experimental-unit search status. Keep cells short and explain qualifications below the table.
+### 4.2 Candidate metrics by run
 
-### 4.2 Analysis
+For each run, summarize all candidates:
 
-Explain the dominant outcome, variation across units, and whether score movement corresponds to content change. Place each evidence limitation beside the affected conclusion.
+- count and validity;
+- performance median and range;
+- cost median and range when available;
+- returned candidate, iteration, performance, and cost;
+- frontier size;
+- one brief evidence-backed summary of the dominant changes among returned and frontier candidates.
 
-## 5. Evolution dynamics
+Keep the full candidate rows in `performance-points.csv`, not in the report.
 
-### 5.1 Performance over iteration
+## 5. Experimental analysis
 
-![Performance over iteration](performance-by-iteration.png)
+### 5.1 Overall conclusions
 
-Define the plotted optimization metric, valid plotted rows, iteration semantics, and best-so-far envelope. State the main pattern.
+Report only patterns supported across comparable runs. Begin with the conclusion, then provide evidence.
 
-### 5.2 Performance-cost frontier
+Do not organize this section by run. Treat an isolated run pattern as a limitation or consequential exception, not an overall finding.
+
+### 5.2 Performance over iterations
+
+![Performance over iterations](performance-by-iteration.png)
+
+State the cross-run evolution pattern first. Then define candidate points, best-so-far lines, markers, and the displayed y-range.
+
+### 5.3 Performance-cost frontier
 
 ![Performance-cost frontier](performance-vs-cost.png)
 
-Define candidate cost, axis scale, frontier basis, and marker semantics. State whether evolution improved performance, cost, both, or neither.
+State the cross-run performance-cost conclusion first. Then define candidate cost, axis scale, frontier basis, and markers.
 
-If comparable candidate cost is unavailable, replace this subsection with a concise explanation and omit the broken image link.
+If candidate cost is unavailable, omit this subsection and the image.
 
-## 6. Additional analysis
+## 6. Limitations
 
-Add only findings that change interpretation, such as optimization spend, tokens, invalid proposals, measurement noise, selection quality, or held-out generalization.
-
-Do not repeat the main table or plots.
-
-## 7. Limitations
-
-State only consequential confounding, missing observations, incompatible metrics, identity uncertainty, or evidence gaps.
+State only consequential missing outcomes, incompatible protocols, uncertainty, confounding, or validity limits.

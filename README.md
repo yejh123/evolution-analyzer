@@ -23,6 +23,8 @@ Each `SKILL.md` contains all guidance required on every invocation.
 
 Shared schemas remain separate because they are machine contracts, and shared templates remain separate because they define output artifacts.
 
+See [`example/`](example/) for a complete inspection and performance-analysis output.
+
 ## Skill responsibilities
 
 | Skill | Owns | Does not own |
