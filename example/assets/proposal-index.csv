@@ -1,0 +1,11 @@
+proposal,candidate,iteration,chain_coherence,causal_support,outcome,response
+P01,candidate_0001,1,partial,not_established,runtime_invalid,immediate_repair
+P02,candidate_0002,2,strong,direct,dev_flat_cost_higher,add_content_signal
+P03,candidate_0003,3,weak,not_established,dev_flat_cost_higher,constrain_retrieval
+P04,candidate_0004,4,partial,partial,cost_lower_frontier,preserve_and_refine
+P05,candidate_0005,5,partial,not_established,dev_cost_flat,add_view_filter
+P06,candidate_0006,6,weak,not_established,dev_cost_flat,calibrate_residual
+P07,candidate_0007,7,strong,partial,train_lower_dev_flat,return_to_candidate_0006
+P08,candidate_0008,8,partial,partial,cost_higher_rejected,return_to_candidate_0006
+P09,candidate_0009,9,partial,partial,dev_cost_flat,return_to_candidate_0006
+P10,candidate_0010,10,strong,not_established,dev_cost_flat,run_terminated
