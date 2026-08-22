@@ -35,6 +35,7 @@ RELATION_STYLES = {
 STATUS_STYLES = {
     "seed": ("s", "#E5E9F0", "#667085", "Seed"),
     "invalid": ("X", "#F4A261", "#B65D17", "Invalid"),
+    "partial": ("^", "#FFF0D6", "#A96500", "Partial"),
     "evaluated": ("o", "#DFEAFA", "#3474D4", "Evaluated"),
     "frontier": ("o", "#E3F3E9", "#27835A", "Final frontier"),
     "final": ("D", "#F8D66D", "#A66A00", "Selected final"),
@@ -42,12 +43,20 @@ STATUS_STYLES = {
 CONFIDENCE_STYLES = {"high": (3.0, 0.95), "medium": (2.2, 0.68)}
 TEXT_COLOR = "#344054"
 GRID_COLOR = "#E3EAF3"
-BRANCH_GAP = 1.45
-NODE_SIZE = 620
-MIN_FIGURE_WIDTH = 14.0
-MIN_FIGURE_HEIGHT = 8.0
-ITERATION_WIDTH = 1.55
+BRANCH_GAP = 1.75
+COMPACT_BRANCH_GAP = 1.0
+NODE_SIZE = 900
+COMPACT_NODE_SIZE = 1800
+MIN_FIGURE_WIDTH = 16.0
+MIN_FIGURE_HEIGHT = 9.0
+ITERATION_WIDTH = 1.9
+COMPACT_ITERATION_WIDTH = 0.85
+COMPACT_GRAPH_MINIMUM_NODES = 16
 OUTPUT_DPI = 150
+LEGEND_COLUMN_COUNT = 5
+LONG_EDGE_ITERATION_SPAN = 3.0
+LONG_EDGE_CURVE = 0.22
+NEGATIVE_EDGE_CURVE = -0.12
 
 
 def _parse_arguments() -> argparse.Namespace:
@@ -69,7 +78,9 @@ def _read_csv(csv_path: Path, columns: tuple[str, ...]) -> list[CsvRow]:
         return list(reader)
 
 
-def _load_graph(nodes_path: Path, edges_path: Path) -> tuple[list[CsvRow], list[CsvRow], str]:
+def _load_graph(
+    nodes_path: Path, edges_path: Path
+) -> tuple[list[CsvRow], list[CsvRow], str]:
     nodes = _read_csv(nodes_path, NODE_COLUMNS)
     edges = _read_csv(edges_path, EDGE_COLUMNS)
     if not nodes:
@@ -87,9 +98,15 @@ def _load_graph(nodes_path: Path, edges_path: Path) -> tuple[list[CsvRow], list[
         candidates.add(candidate)
         try:
             iteration = int(node["iteration"])
-            performance = float(node["dev_performance_pct"]) if node["dev_performance_pct"] else None
+            performance = (
+                float(node["dev_performance_pct"])
+                if node["dev_performance_pct"]
+                else None
+            )
         except ValueError as error:
-            raise ValueError(f"Node row {row_number} has invalid numeric data.") from error
+            raise ValueError(
+                f"Node row {row_number} has invalid numeric data."
+            ) from error
         if iteration < 0 or node["status"] not in STATUS_STYLES:
             raise ValueError(f"Node row {row_number} has invalid iteration or status.")
         if performance is not None and not 0 <= performance <= 100:
@@ -97,19 +114,36 @@ def _load_graph(nodes_path: Path, edges_path: Path) -> tuple[list[CsvRow], list[
 
     base_targets: set[str] = set()
     for row_number, edge in enumerate(edges, start=2):
-        if edge["run"] != run or edge["source"] not in candidates or edge["target"] not in candidates:
-            raise ValueError(f"Edge row {row_number} has an invalid candidate reference.")
-        if edge["relation"] not in RELATION_STYLES or edge["confidence"] not in CONFIDENCE_STYLES:
-            raise ValueError(f"Edge row {row_number} has an invalid relation or confidence.")
+        if (
+            edge["run"] != run
+            or edge["source"] not in candidates
+            or edge["target"] not in candidates
+        ):
+            raise ValueError(
+                f"Edge row {row_number} has an invalid candidate reference."
+            )
+        if (
+            edge["relation"] not in RELATION_STYLES
+            or edge["confidence"] not in CONFIDENCE_STYLES
+        ):
+            raise ValueError(
+                f"Edge row {row_number} has an invalid relation or confidence."
+            )
         if edge["relation"] == "implementation_base":
             if edge["target"] in base_targets:
-                raise ValueError("A candidate cannot have multiple implementation bases.")
+                raise ValueError(
+                    "A candidate cannot have multiple implementation bases."
+                )
             base_targets.add(edge["target"])
     return nodes, edges, run
 
 
 def _choose_layout_parents(edges: list[CsvRow]) -> dict[str, str]:
-    priorities = {"implementation_base": 0, "mechanism_source": 1, "negative_example": 2}
+    priorities = {
+        "implementation_base": 0,
+        "mechanism_source": 1,
+        "negative_example": 2,
+    }
     choices: dict[str, tuple[int, str]] = {}
     for edge in edges:
         priority = priorities[edge["relation"]]
@@ -119,7 +153,9 @@ def _choose_layout_parents(edges: list[CsvRow]) -> dict[str, str]:
     return {target: source for target, (_, source) in choices.items()}
 
 
-def _assign_positions(nodes: list[CsvRow], edges: list[CsvRow]) -> dict[str, Position]:
+def _assign_positions(
+    nodes: list[CsvRow], edges: list[CsvRow], *, branch_gap: float
+) -> dict[str, Position]:
     layout_parents = _choose_layout_parents(edges)
     iterations = {node["candidate"]: int(node["iteration"]) for node in nodes}
     children: dict[str, list[str]] = defaultdict(list)
@@ -128,7 +164,10 @@ def _assign_positions(nodes: list[CsvRow], edges: list[CsvRow]) -> dict[str, Pos
     for child_candidates in children.values():
         child_candidates.sort(key=iterations.__getitem__)
 
-    roots = sorted((candidate for candidate in iterations if candidate not in layout_parents), key=iterations.__getitem__)
+    roots = sorted(
+        (candidate for candidate in iterations if candidate not in layout_parents),
+        key=iterations.__getitem__,
+    )
     branch_positions: dict[str, float] = {}
     visiting: set[str] = set()
     next_leaf_position = 0.0
@@ -144,14 +183,34 @@ def _assign_positions(nodes: list[CsvRow], edges: list[CsvRow]) -> dict[str, Pos
             branch_positions[candidate] = sum(child_positions) / len(child_positions)
         else:
             branch_positions[candidate] = next_leaf_position
-            next_leaf_position -= BRANCH_GAP
+            next_leaf_position -= branch_gap
         visiting.remove(candidate)
         return branch_positions[candidate]
 
     for root in roots:
         place_candidate(root)
-        next_leaf_position -= BRANCH_GAP
-    return {candidate: (float(iteration), branch_positions[candidate]) for candidate, iteration in iterations.items()}
+        next_leaf_position -= branch_gap
+    return {
+        candidate: (float(iteration), branch_positions[candidate])
+        for candidate, iteration in iterations.items()
+    }
+
+
+def _assign_compact_positions(nodes: list[CsvRow]) -> dict[str, Position]:
+    candidates_by_iteration: dict[int, list[str]] = defaultdict(list)
+    for node in nodes:
+        candidates_by_iteration[int(node["iteration"])].append(node["candidate"])
+
+    positions: dict[str, Position] = {}
+    for iteration, candidates in candidates_by_iteration.items():
+        candidates.sort()
+        top_position = (len(candidates) - 1) * COMPACT_BRANCH_GAP / 2
+        for candidate_index, candidate in enumerate(candidates):
+            positions[candidate] = (
+                float(iteration),
+                top_position - candidate_index * COMPACT_BRANCH_GAP,
+            )
+    return positions
 
 
 def _short_candidate_id(candidate: str) -> str:
@@ -161,14 +220,23 @@ def _short_candidate_id(candidate: str) -> str:
     return f"c{int(suffix)}" if suffix.isdigit() else candidate
 
 
-def _draw_edges(axes: Axes, edges: list[CsvRow], positions: dict[str, Position]) -> None:
+def _draw_edges(
+    axes: Axes, edges: list[CsvRow], positions: dict[str, Position]
+) -> None:
     for edge in edges:
         color, line_style, _ = RELATION_STYLES[edge["relation"]]
         line_width, alpha = CONFIDENCE_STYLES[edge["confidence"]]
-        curve = -0.12 if edge["relation"] == "negative_example" else 0.0
+        source_position = positions[edge["source"]]
+        target_position = positions[edge["target"]]
+        iteration_span = target_position[0] - source_position[0]
+        curve = 0.0
+        if edge["relation"] == "negative_example":
+            curve = NEGATIVE_EDGE_CURVE
+        elif iteration_span >= LONG_EDGE_ITERATION_SPAN:
+            curve = -LONG_EDGE_CURVE if source_position[1] >= 0 else LONG_EDGE_CURVE
         arrow = FancyArrowPatch(
-            positions[edge["source"]],
-            positions[edge["target"]],
+            source_position,
+            target_position,
             arrowstyle="-|>",
             color=color,
             connectionstyle=f"arc3,rad={curve}",
@@ -183,33 +251,61 @@ def _draw_edges(axes: Axes, edges: list[CsvRow], positions: dict[str, Position])
         axes.add_patch(arrow)
 
 
-def _draw_nodes(axes: Axes, nodes: list[CsvRow], positions: dict[str, Position]) -> None:
-    branch_counts = Counter(round(y_position, ndigits=3) for _, y_position in positions.values())
+def _draw_nodes(
+    axes: Axes,
+    nodes: list[CsvRow],
+    positions: dict[str, Position],
+    *,
+    uses_compact_labels: bool,
+) -> None:
+    branch_counts = Counter(
+        round(y_position, ndigits=3) for _, y_position in positions.values()
+    )
     dominant_branch = branch_counts.most_common(1)[0][0]
     for node in nodes:
         candidate = node["candidate"]
         x_position, y_position = positions[candidate]
         marker, face_color, edge_color, _ = STATUS_STYLES[node["status"]]
+        performance = node["dev_performance_pct"]
+        dev_label = f"Dev {float(performance):.2f}%" if performance else "Dev N/A"
         axes.scatter(
             x_position,
             y_position,
-            s=NODE_SIZE,
+            s=COMPACT_NODE_SIZE if uses_compact_labels else NODE_SIZE,
             marker=marker,
             facecolor=face_color,
             edgecolor=edge_color,
             linewidth=2.8,
             zorder=3,
         )
-        place_above = round(y_position, ndigits=3) == dominant_branch and int(node["iteration"]) % 2 == 1
-        performance = node["dev_performance_pct"]
-        dev_label = f"Dev {float(performance):.2f}%" if performance else "Dev N/A"
+        if uses_compact_labels:
+            compact_performance = f"{float(performance):.1f}%" if performance else "N/A"
+            axes.text(
+                x_position,
+                y_position,
+                f"{_short_candidate_id(candidate)}\n{compact_performance}",
+                color=TEXT_COLOR,
+                fontsize=11.5,
+                fontweight="bold",
+                ha="center",
+                va="center",
+                linespacing=0.95,
+                zorder=4,
+            )
+            continue
+        place_above = (
+            round(y_position, ndigits=3) == dominant_branch
+            and int(node["iteration"]) % 2 == 1
+        )
+        candidate_label = _short_candidate_id(candidate)
         label = "\n".join(textwrap.wrap(node["label"], width=18))
+        candidate_label = f"{candidate_label}\n{label}"
         axes.text(
             x_position,
             y_position + (0.34 if place_above else -0.34),
-            f"{_short_candidate_id(candidate)}\n{label}\n{dev_label}",
+            f"{candidate_label}\n{dev_label}",
             color=TEXT_COLOR,
-            fontsize=11.5,
+            fontsize=14.5,
             fontweight="semibold",
             ha="center",
             va="bottom" if place_above else "top",
@@ -240,14 +336,32 @@ def _legend_handles() -> list[Line2D]:
     return relations + statuses
 
 
-def _style_axes(axes: Axes, nodes: list[CsvRow], positions: dict[str, Position], subtitle: str) -> None:
+def _style_axes(
+    axes: Axes, nodes: list[CsvRow], positions: dict[str, Position], subtitle: str
+) -> None:
     iterations = [int(node["iteration"]) for node in nodes]
     branches = [position[1] for position in positions.values()]
-    axes.set_title("Candidate Lineage", color=TEXT_COLOR, fontsize=24, fontweight="bold", loc="left", pad=22)
-    axes.text(0.0, 1.01, subtitle, color="#667085", fontsize=14, transform=axes.transAxes, ha="left", va="bottom")
-    axes.set_xlabel("Iteration", color=TEXT_COLOR, fontsize=16, labelpad=14)
+    axes.set_title(
+        "Candidate Lineage",
+        color=TEXT_COLOR,
+        fontsize=30,
+        fontweight="bold",
+        loc="left",
+        pad=44,
+    )
+    axes.text(
+        0.0,
+        1.01,
+        subtitle,
+        color="#667085",
+        fontsize=17,
+        transform=axes.transAxes,
+        ha="left",
+        va="bottom",
+    )
+    axes.set_xlabel("Iteration", color=TEXT_COLOR, fontsize=19, labelpad=14)
     axes.set_xticks(range(min(iterations), max(iterations) + 1))
-    axes.tick_params(axis="x", colors="#667085", labelsize=13)
+    axes.tick_params(axis="x", colors="#667085", labelsize=15)
     axes.set_yticks([])
     axes.grid(axis="x", color=GRID_COLOR, linewidth=1.2, alpha=0.85)
     axes.set_axisbelow(True)
@@ -263,21 +377,50 @@ def main() -> None:
 
     arguments = _parse_arguments()
     nodes, edges, run = _load_graph(arguments.nodes, arguments.edges)
-    positions = _assign_positions(nodes, edges)
+    uses_compact_labels = len(nodes) >= COMPACT_GRAPH_MINIMUM_NODES
+    iteration_width = (
+        COMPACT_ITERATION_WIDTH if uses_compact_labels else ITERATION_WIDTH
+    )
+    vertical_gap = COMPACT_BRANCH_GAP if uses_compact_labels else BRANCH_GAP
+    positions = (
+        _assign_compact_positions(nodes)
+        if uses_compact_labels
+        else _assign_positions(nodes, edges, branch_gap=BRANCH_GAP)
+    )
     iteration_count = max(int(node["iteration"]) for node in nodes) + 1
     branch_count = len({position[1] for position in positions.values()})
     figure_size = (
-        max(MIN_FIGURE_WIDTH, iteration_count * ITERATION_WIDTH),
-        max(MIN_FIGURE_HEIGHT, branch_count * BRANCH_GAP + 3.0),
+        max(MIN_FIGURE_WIDTH, iteration_count * iteration_width),
+        max(MIN_FIGURE_HEIGHT, branch_count * vertical_gap + 3.0),
     )
     figure, axes = plt.subplots(figsize=figure_size)
     figure.patch.set_facecolor("#FFFFFF")
     axes.set_facecolor("#FFFFFF")
     _draw_edges(axes=axes, edges=edges, positions=positions)
-    _draw_nodes(axes=axes, nodes=nodes, positions=positions)
-    _style_axes(axes=axes, nodes=nodes, positions=positions, subtitle=arguments.subtitle or run)
-    figure.legend(handles=_legend_handles(), loc="lower center", ncol=8, frameon=False, fontsize=11, bbox_to_anchor=(0.5, 0.01))
-    figure.subplots_adjust(left=0.04, right=0.98, top=0.86, bottom=0.17)
+    _draw_nodes(
+        axes=axes,
+        nodes=nodes,
+        positions=positions,
+        uses_compact_labels=uses_compact_labels,
+    )
+    subtitle = arguments.subtitle or run
+    if uses_compact_labels:
+        subtitle = f"{subtitle} | node text: candidate and Dev performance"
+    _style_axes(
+        axes=axes,
+        nodes=nodes,
+        positions=positions,
+        subtitle=subtitle,
+    )
+    figure.legend(
+        handles=_legend_handles(),
+        loc="lower center",
+        ncol=LEGEND_COLUMN_COUNT,
+        frameon=False,
+        fontsize=13,
+        bbox_to_anchor=(0.5, 0.01),
+    )
+    figure.subplots_adjust(left=0.04, right=0.98, top=0.86, bottom=0.21)
     arguments.output.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(arguments.output, dpi=OUTPUT_DPI, facecolor=figure.get_facecolor())
     plt.close(figure)

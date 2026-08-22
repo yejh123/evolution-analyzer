@@ -1,113 +1,56 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Evolution Analyzer Lineage Record",
-  "description": "One evidence-backed historical candidate relation for a specific subject.",
+  "description": "One direct evidence-backed candidate relation.",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "record_id",
-    "target",
+    "run",
     "source",
+    "target",
     "relation",
-    "subject",
-    "summary",
+    "description",
     "evidence",
     "confidence"
   ],
   "properties": {
-    "record_id": {
+    "run": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
       "type": "string",
       "minLength": 1
     },
     "target": {
-      "$ref": "#/$defs/candidate_reference"
-    },
-    "source": {
-      "$ref": "#/$defs/candidate_reference"
-    },
-    "relation": {
-      "enum": [
-        "content_equivalent",
-        "editing_base",
-        "implementation_reuse",
-        "idea_reuse",
-        "negative_reference",
-        "influence_unresolved"
-      ]
-    },
-    "subject": {
       "type": "string",
       "minLength": 1
     },
-    "summary": {
+    "relation": {
+      "enum": [
+        "implementation_base",
+        "mechanism_source",
+        "negative_example"
+      ]
+    },
+    "description": {
       "type": "string",
       "minLength": 1
     },
     "evidence": {
       "type": "array",
       "minItems": 1,
+      "uniqueItems": true,
       "items": {
-        "$ref": "#/$defs/evidence_reference"
+        "type": "string",
+        "minLength": 1
       }
     },
     "confidence": {
       "enum": [
         "high",
-        "medium",
-        "low"
+        "medium"
       ]
-    }
-  },
-  "$defs": {
-    "candidate_reference": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "local_id",
-        "artifact_paths"
-      ],
-      "properties": {
-        "local_id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "artifact_paths": {
-          "type": "array",
-          "minItems": 1,
-          "uniqueItems": true,
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "content_digest": {
-          "type": "string",
-          "minLength": 1
-        }
-      }
-    },
-    "evidence_reference": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "artifact_path",
-        "locator",
-        "observation"
-      ],
-      "properties": {
-        "artifact_path": {
-          "type": "string",
-          "minLength": 1
-        },
-        "locator": {
-          "type": "string",
-          "minLength": 1
-        },
-        "observation": {
-          "type": "string",
-          "minLength": 1
-        }
-      }
     }
   }
 }

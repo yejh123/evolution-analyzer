@@ -12,10 +12,10 @@ Individual methods may omit, rename, or combine these concepts, so the analyzer 
 
 1. Run `inspect-evolution-run` on the source directory.
 2. Review `inspection.md` to confirm the local vocabulary, artifact map, and available evidence.
-3. Run only the specialized skills needed for the research question.
-4. Start semantic extraction with a small pilot and scale only when its evidence coverage and definitions are adequate.
+3. Run `analyze-evolution-performance` to establish candidate identities and outcomes.
+4. Run `analyze-candidate-lineage`, `analyze-proposal-chains`, or both for the required semantic analysis.
 
-The three specialized skills are independent after inspection and may run in any order.
+Lineage and proposal-chain analysis are independent of each other, but both use the inspection and performance outputs as their starting context.
 
 Rerun inspection when the source directory changes materially or when a specialized skill discovers that an important artifact role was mapped incorrectly.
 
@@ -23,7 +23,7 @@ Each `SKILL.md` contains all guidance required on every invocation.
 
 Shared schemas remain separate because they are machine contracts, and shared templates remain separate because they define output artifacts.
 
-See [`example/`](example/) for a complete inspection and performance-analysis output.
+See [`example/`](example/) for a complete four-skill output.
 
 ## Skill responsibilities
 
@@ -31,8 +31,8 @@ See [`example/`](example/) for a complete inspection and performance-analysis ou
 |---|---|---|
 | `inspect-evolution-run` | Directory discovery, local terminology, artifact roles, method reconstruction, and capability limits | Metric aggregation, lineage classification, or proposal-chain extraction |
 | `analyze-evolution-performance` | Candidate-aware scores, cost, tokens, validity, selection, noise, and generalization | Historical influence or optimizer reasoning |
-| `analyze-candidate-lineage` | Evidence-backed relations from historical candidates to a target candidate | Proposal reasoning, response, or performance attribution |
-| `analyze-proposal-chains` | One proposal's evidence, reason, solution, outcome, and later response | Run-level aggregation or exhaustive historical lineage |
+| `analyze-candidate-lineage` | Every candidate's direct implementation base, mechanism sources, explicit negative examples, and run topology | Proposal reasoning, response, or performance attribution |
+| `analyze-proposal-chains` | Every candidate's evidence, recorded reason, mechanisms, outcome, next response, and analyst critique | Run-level aggregation or candidate ancestry |
 
 Skills may read the same artifacts, but they must not duplicate conclusions owned by another skill.
 
@@ -46,8 +46,8 @@ All paths below are relative to a user-selected analysis directory.
 |---|---|---|
 | `inspect-evolution-run` | `inspection.md` | None |
 | `analyze-evolution-performance` | `performance.md`, `assets/performance-points.csv`, `assets/performance-by-iteration.png` | `assets/performance-vs-cost.png` when aligned candidate cost exists |
-| `analyze-candidate-lineage` | `lineage.md`, `assets/lineage-records.jsonl`, `assets/lineage-nodes.csv`, `assets/lineage-edges.csv`, `assets/lineage.png` | None |
-| `analyze-proposal-chains` | `proposal-chains.md`, `assets/proposal-records.jsonl`, `assets/proposal-index.csv` | None |
+| `analyze-candidate-lineage` | `lineage.md`, `assets/lineage-records.jsonl`, per-run node CSV, edge CSV, and lineage PNG | None |
+| `analyze-proposal-chains` | `proposal-chains.md`, `assets/proposal-records.jsonl`, `assets/proposal-chains.csv`, and one or more proposal-chain PNGs per run | None |
 
 Each skill follows the user's requested report language even though the reusable skill instructions are written in English.
 

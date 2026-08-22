@@ -1,41 +1,41 @@
 # <Method> on <task>: candidate lineage
 
-## 1. Scope
+## 1. Overview
 
-Define the question, runs, selected targets, historical range, source-root alias, and shortlist strategy.
+### 1.1 Task and runs
 
-## 2. TL;DR
+Explain the task, what the evolving harness does, the included runs, candidate range, and source-root alias.
 
-State the dominant origin pattern, strongest reusable influence pattern, and main evidence limit.
+### 1.2 Overall analysis
 
-## 3. Concepts
+State the dominant branch structure, main reuse pattern, and consequential evidence limit. Use conclusion-first paragraphs supported by multiple candidates or runs.
 
-Briefly define candidate, source, target, relation, and confidence for a reader unfamiliar with lineage analysis.
+## 2. Key concepts
 
-## 4. Coverage and main results
+Define candidate, source, target, direct influence, transitive inheritance, the three relations, confidence, node status, and graph encoding in plain language.
 
-Report targets analyzed, historical candidates considered, relation count, and unresolved targets.
+## 3. Lineage analysis
 
-Use a short relation summary table only when its cells remain atomic.
+### 3.1 <run alias>
 
-![Candidate lineage](assets/lineage.png)
+![Candidate Lineage](assets/<lineage image>)
 
-Explain the node roles, edge encoding, and what subgraph is omitted.
+Explain graph coverage and omitted unresolved relations.
 
-### <target>
+#### Every candidate
 
-- **Origin:** <structural interpretation and confidence>
-- **Influences:** <at most three consequential relations>
-- **Interpretation:** <what was preserved, combined, or rejected>
+- **`<candidate>`:** <direct implementation base, other direct influence, and main preserved or changed behavior>
 
-Repeat the three bullets for each selected target.
+Repeat for every candidate in iteration order.
 
-## 5. Cross-target analysis
+#### Run conclusions
 
-Begin with conclusions supported by multiple targets, then give concise evidence.
+**<Conclusion sentence.>** <Supporting candidate relations and evidence.>
 
-## 6. Unresolved origins and limitations
+Repeat only for material conclusions.
 
-State only missing evidence, incomplete retrieval, ambiguous influence, and generalization limits that change interpretation.
+Repeat the run subsection for each independent run. Add cross-run conclusions only when multiple runs support them.
 
-Link the complete records and graph data in `assets/`.
+## 4. Interpretation boundary
+
+State unresolved origins and evidence limits that change interpretation. Clarify that lineage edges show direct historical influence, not performance causality. Link records and graph CSV files in `assets/`.

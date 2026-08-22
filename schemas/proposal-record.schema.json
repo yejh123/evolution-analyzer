@@ -1,34 +1,38 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Evolution Analyzer Proposal Record",
-  "description": "One evidence-backed proposal chain from optimizer-visible evidence through later response.",
+  "title": "Evolution Analyzer Candidate Proposal Record",
+  "description": "One candidate-specific proposal chain from pre-generation evidence through the next proposer response.",
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "proposal_id",
+    "run",
+    "candidate",
+    "iteration",
     "time_scope",
     "source_candidates",
-    "target_candidates",
     "chain",
+    "analyst_critique",
+    "causal_support",
     "evidence_boundary"
   ],
   "properties": {
-    "proposal_id": {
+    "run": {
       "type": "string",
       "minLength": 1
+    },
+    "candidate": {
+      "$ref": "#/$defs/candidate_reference"
+    },
+    "iteration": {
+      "type": "integer",
+      "minimum": 0
     },
     "time_scope": {
       "type": "string",
       "minLength": 1
     },
     "source_candidates": {
-      "type": "array",
-      "uniqueItems": true,
-      "items": {
-        "$ref": "#/$defs/candidate_reference"
-      }
-    },
-    "target_candidates": {
+      "description": "Historical candidates whose code, outcome, or mechanism materially informed this proposal. Candidates that were merely visible or opened are excluded.",
       "type": "array",
       "uniqueItems": true,
       "items": {
@@ -41,7 +45,7 @@
       "required": [
         "evidence",
         "reason",
-        "solution",
+        "mechanisms",
         "outcome",
         "response"
       ],
@@ -52,7 +56,7 @@
         "reason": {
           "$ref": "#/$defs/assertion_list"
         },
-        "solution": {
+        "mechanisms": {
           "$ref": "#/$defs/assertion_list"
         },
         "outcome": {
@@ -62,6 +66,17 @@
           "$ref": "#/$defs/assertion_list"
         }
       }
+    },
+    "analyst_critique": {
+      "type": "string",
+      "minLength": 1
+    },
+    "causal_support": {
+      "enum": [
+        "direct",
+        "partial",
+        "not_established"
+      ]
     },
     "evidence_boundary": {
       "type": "object",
@@ -194,6 +209,9 @@
             "properties": {
               "confidence": {
                 "const": "unresolved"
+              },
+              "evidence": {
+                "maxItems": 0
               }
             }
           },

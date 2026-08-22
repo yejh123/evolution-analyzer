@@ -1,43 +1,58 @@
 # <Method> on <task>: proposal chains
 
-## 1. Scope
+## 1. Overview
 
-Define the question, proposal inventory, deeply analyzed subset, source-root alias, and proposal-boundary rule.
+### 1.1 Task and runs
 
-## 2. TL;DR
+Explain the task, what the evolving harness does, Train and Dev, included runs, candidate ranges, and source-root alias.
 
-State the dominant feedback pattern, strongest chain break, and main evidence limit.
+### 1.2 Reason visibility
 
-## 3. Concepts
+State which proposer messages, commands, reports, and code changes are visible. Clarify that Recorded reason is not private chain of thought and that missing reasoning remains unidentified.
 
-Briefly define proposal, Evidence, Reason, Solution, Outcome, Response, and assertion status.
+### 1.3 Overall analysis
 
-## 4. Coverage and main results
+Use conclusion-first paragraphs to analyze the common proposal workflow, validation workflow, evidence quality, reasoning quality, outcome alignment, next-proposer responses, and repeated cross-run patterns.
 
-| Proposal | Target | Outcome | Response | Coverage |
+## 2. Key concepts
+
+Define the task terms, candidate, proposer, Evidence, Recorded reason, Mechanisms, Outcome, Next-proposer response, Analyst critique, assertion status, and causal support in plain language.
+
+## 3. Proposal chain analysis
+
+### 3.1 <run alias>
+
+![Proposal Chain Map](assets/<proposal map or first page>)
+
+Embed later pages in order when the run is paginated.
+
+Explain that one row is one candidate, arrows follow time, and Analyst critique is post-hoc.
+
+Use a compact main table with at most five columns:
+
+| Candidate | Main change | Outcome | Next response | Causal support |
 |---|---|---|---|---|
-| <proposal> | <candidate or none> | <short outcome> | <short response> | <identified nodes>/5 |
+| `<candidate>` | <direct behavior description> | <short result> | <short response> | <level> |
 
-Explain inventory size, deep coverage, and selection rule.
+#### `<candidate>`: <short direct description>
 
-## 5. Representative chains
+**Process overview.** <What the proposer inspected, analyzed, proposed, materialized, and checked, in event order.>
 
-### <proposal>: <short description>
+- **Evidence:** <one or more consequential pre-generation facts used by the proposer>
+- **Recorded reason:** <visible diagnosis and direction, or not identifiable>
+- **Mechanisms:** <major intended and materialized behavior changes>
+- **Outcome:** <candidate-aligned evaluation relevant to the claim>
+- **Next-proposer response:** <explicit later reaction, or not identifiable>
 
-- **Evidence [status]:** <assertion>
-- **Reason [status]:** <assertion>
-- **Solution [status]:** <assertion>
-- **Outcome [status]:** <assertion>
-- **Response [status]:** <assertion>
+**Analyst critique.** <Post-hoc judgment of evidence use, logical closure, causal support, and proposer weaknesses.>
 
-Add one concise interpretation only when it supports a report conclusion. Repeat for each deeply analyzed proposal.
+Evidence: `<locator>`.
 
-## 6. Cross-proposal analysis
+Repeat for every candidate in iteration order, then repeat the run subsection for each independent run.
+Explain shared session workflow before the affected candidate sections and do not repeat generic visibility or validation boilerplate inside every candidate.
+Evidence must state a proposer-visible input, while Recorded reason states the diagnosis or direction derived from it; never duplicate the same sentence across both fields.
+Make Analyst critique candidate-specific and move repeated run-wide limitations to Overall analysis.
 
-Analyze only patterns supported across proposals: evidence to diagnosis, diagnosis to materialized solution, solution to aligned outcome, and outcome to response.
+## 4. Interpretation boundary
 
-## 7. Limitations
-
-State only consequential missing nodes, ambiguous proposal boundaries, incomplete later history, and coverage limits.
-
-Link the complete records and proposal index in `assets/`.
+State only consequential missing reasoning, missing response, evaluation granularity, and attribution limits. Link proposal records and graph CSV data in `assets/`.
