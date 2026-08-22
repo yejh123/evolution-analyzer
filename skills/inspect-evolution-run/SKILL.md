@@ -36,8 +36,8 @@ Organize the report around five non-overlapping questions:
 
 1. **Overview:** What experiment does this directory represent?
 2. **Experimental settings:** Which dataset, method, models, seeds, budgets, revisions, and evaluation protocol define the experiment?
-3. **Method execution:** How does information and candidate state move through one optimization run?
-4. **Directory structure:** Which artifacts implement or record each stage of that process?
+3. **Method execution:** What does each step read, do, produce, and pass to the next step?
+4. **Directory structure:** Where are the persistent artifacts organized outside chronological order?
 5. **Key concepts:** What do the important local terms and identifiers mean?
 
 Add an interpretation-limits section only when a small number of unresolved issues materially changes how the report should be read.
@@ -64,12 +64,14 @@ Read the method documentation, implementation, and run entrypoint when available
 6. retained-state update and candidate selection;
 7. final submission and held-out evaluation, when present.
 
+For every implemented stage, identify its input artifacts or state, operation, output artifacts or state, and the next consumer of that output. If a stage produces only an in-memory value or event, say so instead of inventing a persistent file.
+
 Identify the configured source revision. If the available code differs from the archived revision, use artifacts as evidence for the run and current code only as supporting context.
 
 ### 3. Verify the run against artifacts
 
 - Use settings and state files to confirm configuration.
-- Use traces or events to confirm the order of runtime stages.
+- Use traces or events to confirm the order, inputs, and outputs of runtime stages.
 - Use candidate snapshots and score records to confirm identity and evaluation semantics.
 - Use final summaries only for fields whose meaning is supported by the underlying artifacts.
 
@@ -79,13 +81,13 @@ Do not infer behavior from filenames alone. Distinguish implemented control flow
 
 Show a compact tree containing only the files and directories needed to understand the run.
 
-For each displayed path, explain what it contains and which runtime stage reads or writes it. Omit file counts, byte sizes, individual event examples, and candidate cases unless they change the interpretation of the method.
+For each displayed path, explain what it persistently contains and which runtime stage creates or updates it. Do not repeat the chronological flow in this section. Omit file counts, byte sizes, individual event examples, and candidate cases unless they change the interpretation of the method.
 
 ### 5. Write the report
 
 - Lead with a one-paragraph explanation of the experiment and its optimization object.
 - Present settings in a compact table before implementation details.
-- Explain the method flow before the directory tree.
+- Explain the method flow before the directory tree, using concrete artifact paths for each step's inputs and outputs.
 - Define only terms that a new reader needs to understand the experiment.
 - Attach evidence to the claim it supports instead of creating a separate evidence catalog.
 - Remove details that do not support a conclusion about settings, execution, structure, or terminology.

@@ -30,23 +30,22 @@ Add, remove, or split rows when the local method uses different settings. If the
 
 ## 3. Method execution
 
-Summarize the implemented optimization loop in one sentence, then show its actual stages:
+Summarize the implemented optimization loop in one sentence, then connect every stage to its concrete inputs and outputs:
 
 ```text
-<initial worker>
-  -> <feedback available to optimizer>
-  -> <candidate proposal and materialization>
-  -> <candidate evaluation>
-  -> <retained-state update and selection>
-  -> <final worker>
-  -> <held-out evaluation, if present>
+<input artifact or state>
+  -> <implemented step>
+  -> <output artifact or state>
+  -> <next implemented step>
 ```
 
-| Stage | What happens | Evidence |
-|---|---|---|
-| <stage> | <inputs, action, and output> | <artifact path or code location> |
+Use actual source-relative paths in the flow and table. If an output exists only in memory or in an event stream, label it explicitly.
 
-Explain only the stages implemented by this method. Make clear what feedback the optimizer can observe, how candidates are retained, and when the final worker is selected.
+| Step | Input artifacts or state | Operation | Output artifacts or state and next use |
+|---|---|---|---|
+| <implemented step> | <exact paths or runtime state> | <action and code location> | <exact paths or state, meaning, and next consumer> |
+
+Explain only the stages implemented by this method. The table must make clear what feedback the optimizer can observe, what each step produces, how the output changes retained candidate state, and when the final worker is selected.
 
 ## 4. Directory structure
 
@@ -62,9 +61,9 @@ Show only the paths needed to understand the run:
     `-- <selection state>
 ```
 
-| Path | Contents | Runtime role |
+| Path | Persistent contents | Created or updated by |
 |---|---|---|
-| `<relative path>` | <what is stored> | <which method stage reads or writes it> |
+| `<relative path>` | <what is stored> | <method step from Section 3> |
 
 ## 5. Key concepts
 
