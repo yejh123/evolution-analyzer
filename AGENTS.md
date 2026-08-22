@@ -21,7 +21,10 @@ This repository contains skills and contracts for evidence-backed analysis of me
 
 ## Skills
 
-- Keep each SKILL.md concise and route detailed task guidance to its reference file.
+- Keep each SKILL.md self-contained for all guidance required on every invocation.
+- Add a reference only for conditional material that is not needed on every invocation.
+- Treat report templates as minimum-content guides rather than rigid outlines.
+- Preserve explicitly required outputs while allowing evidence-driven optional sections and ordering.
 - Do not duplicate schemas or templates inside skill directories.
 - Add a script only after repeated deterministic work has caused a concrete reliability problem.
 - Never encode semantic classification in a fixed script.

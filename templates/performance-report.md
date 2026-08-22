@@ -1,46 +1,74 @@
 # Evolution Performance Analysis
 
-Status: Draft.
-
-Purpose: Report the smallest set of evidence-backed performance, cost, token, validity, and selection results needed to answer the user's question.
-
 ## 1. Scope
 
-Identify the source directory, inspected run set, exclusions, and comparison question.
+State the source directory, analyzed runs, comparison question, inclusion rule, and exclusions.
 
-## 2. Experimental unit
+Define the evidence boundary when online, development, held-out, or post-hoc evaluations coexist.
 
-Define:
+## 2. TL;DR
 
-- Changing settings.
-- Fixed settings.
-- Seed candidate.
-- Optimization seed.
-- Candidate identity rule.
-- Validity rule.
+State the most important conclusions in direct language.
 
-## 3. Atomic results
+Include the direction and magnitude of the main performance result, the number of valid observations, and the strongest qualification needed to interpret it.
 
-Present one row per smallest comparable setting before aggregation.
+Do not summarize metrics that have no later analytical consequence.
 
-Include only columns that support a later conclusion.
+## 3. Experimental settings
 
-## 4. Main quantitative conclusions
+Describe the smallest comparable experimental unit and the settings required to interpret it.
 
-Report paired changes, content-aware outcomes, cost, and tokens.
+Use a compact table and include only dimensions established by evidence.
 
-State the number of valid observations for every aggregate.
+| Dimension | Setting |
+|---|---|
+| Dataset or task | <value> |
+| Evolved artifact | <value> |
+| Meta-optimizer or proposer | <value> |
+| Worker and evaluator | <value> |
+| Initial candidate | <value> |
+| Optimization seeds | <value> |
+| Budget or stopping rule | <value> |
+| Evaluation protocol | <value> |
+| Candidate identity rule | <value> |
+| Validity rule | <value> |
 
-## 5. Selection, noise, and generalization
+Add, remove, or rename rows when the local method uses different settings.
 
-Separate online selection metrics, confirmation evaluations, repetitions, and held-out or post-hoc outcomes.
+Distinguish an optimization seed from a seed candidate when both exist.
 
-Omit this section when the required evidence is unavailable.
+## 4. Main result
 
-## 6. Comparison limits
+### Primary performance
 
-List confounded settings, missing runs, incompatible metrics, or identity uncertainty.
+Present one main table containing the primary performance metric at the smallest comparable setting before aggregation.
 
-## 7. Final judgment
+Name the metric and its direction explicitly in the column header.
 
-State the strongest supported quantitative conclusion in direct language.
+| Setting | Seed | Initial <performance metric> | Final <performance metric> | Change | Performance outcome | Candidate identity | Validity |
+|---|---:|---:|---:|---:|---|---|---|
+| <setting> | <seed> | <value> | <value> | <paired change> | <improved, tied, declined, or unresolved> | <changed, content-equivalent, or unresolved> | <valid, partial, or invalid> |
+
+Adapt the columns when the method does not expose an initial-to-final trajectory, but keep one clearly identified primary performance table.
+
+Show the valid observation count in every aggregate row.
+
+### Analysis
+
+Explain the dominant performance pattern, important variation across settings or seeds, and whether score movement corresponds to candidate-content change.
+
+Place each qualification beside the conclusion it limits.
+
+## 5. Additional analysis
+
+Add only subsections that materially change the interpretation of the main result.
+
+Possible topics include cost and tokens, validity and failures, selection quality, measurement noise, generalization, checkpoint behavior, or setting-level heterogeneity.
+
+Choose subsection names and ordering from the available evidence and the user's question.
+
+Omit unsupported or inconsequential topics instead of filling every possible section.
+
+## 6. Limitations
+
+State the confounded settings, missing observations, incompatible metrics, identity uncertainty, or evidence gaps that bound the conclusions.

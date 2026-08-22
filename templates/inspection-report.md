@@ -1,59 +1,79 @@
 # Evolution Run Inspection
 
-Status: Draft.
+## 1. Overview
 
-Purpose: Explain what the source directory contains, how the local meta-optimizer appears to work, and which analyses the available artifacts support.
+In one or two short paragraphs, explain:
 
-## 1. Scope and provenance
+- what experiment the directory represents;
+- what worker artifact is optimized;
+- which method performs the optimization;
+- how many experimental units are in scope and how one unit is defined.
 
-| Field | Value |
-|---|---|
-| Source directory | <local path or logical name> |
-| Analysis date | <ISO 8601 date> |
-| Analyzer Git commit | <commit or uncommitted> |
-| Skill | inspect-evolution-run |
-| User questions | <questions or none> |
-| Sensitive or sealed data read | <yes, no, or unknown> |
+State the source directory, analysis date, and analyzer revision compactly.
 
-## 2. Directory overview
+## 2. Experimental settings
 
-Describe the major directories, file types, sizes, and any formats that require special handling.
+| Setting | Value | Evidence |
+|---|---|---|
+| Dataset and task | <value> | <path or code location> |
+| Meta-optimization method | <value> | <path or code location> |
+| Initial worker | <value> | <path or code location> |
+| Proposer model | <value> | <path or code location> |
+| Worker model | <value> | <path or code location> |
+| Optimization seeds | <value> | <path or code location> |
+| Search budget | <value> | <path or code location> |
+| Selection metric | <value> | <path or code location> |
+| Evaluation protocol | <value> | <path or code location> |
+| Source revisions | <value> | <path or code location> |
 
-## 3. Evidence map
+Add, remove, or split rows when the local method uses different settings. If the input contains several configurations, use a compact settings matrix after defining the experimental unit.
 
-| Analytical role | Artifact path | Direct observation | Interpretation | Confidence |
-|---|---|---|---|---|
-| <role> | <relative path> | <what the artifact directly shows> | <inferred local meaning> | <high, medium, or low> |
+## 3. Method execution
 
-## 4. Local method semantics
+Summarize the implemented optimization loop in one sentence, then show its actual stages:
 
-| Local term | Inferred meaning | Evidence | Remaining ambiguity |
-|---|---|---|---|
-| <term> | <meaning> | <path and locator> | <ambiguity or none> |
+```text
+<initial worker>
+  -> <feedback available to optimizer>
+  -> <candidate proposal and materialization>
+  -> <candidate evaluation>
+  -> <retained-state update and selection>
+  -> <final worker>
+  -> <held-out evaluation, if present>
+```
 
-Explain:
+| Stage | What happens | Evidence |
+|---|---|---|
+| <stage> | <inputs, action, and output> | <artifact path or code location> |
 
-- What evolves.
-- How candidates are identified.
-- What constitutes a proposal or iteration.
-- What feedback the proposer can see.
-- How candidates are evaluated and retained.
-- How the final candidate is selected.
-- How cost, tokens, errors, and partial runs are represented.
+Explain only the stages implemented by this method. Make clear what feedback the optimizer can observe, how candidates are retained, and when the final worker is selected.
 
-## 5. Analysis capabilities
+## 4. Directory structure
 
-| Analysis | Supported | Evidence available | Missing evidence |
-|---|---|---|---|
-| Performance | <yes, partial, or no> | <artifacts> | <missing artifacts> |
-| Candidate lineage | <yes, partial, or no> | <artifacts> | <missing artifacts> |
-| Proposal chains | <yes, partial, or no> | <artifacts> | <missing artifacts> |
-| Noise or generalization | <yes, partial, or no> | <artifacts> | <missing artifacts> |
+Show only the paths needed to understand the run:
 
-## 6. Unresolved questions
+```text
+<run-directory>/
+|-- <settings or summary>
+|-- <runtime trace>
+`-- <workspace or state>
+    |-- <current worker>
+    |-- <candidate history>
+    `-- <selection state>
+```
 
-- <Question and evidence needed to answer it.>
+| Path | Contents | Runtime role |
+|---|---|---|
+| `<relative path>` | <what is stored> | <which method stage reads or writes it> |
 
-## 7. Recommended next analysis
+## 5. Key concepts
 
-State which specialized skill should run next and why.
+| Local term | Meaning in this experiment | Evidence |
+|---|---|---|
+| <term or identifier> | <concise local definition> | <path or code location> |
+
+Define only concepts needed to understand this experiment.
+
+## Interpretation limits
+
+Include this section only when an unresolved issue materially affects the method description. Keep it to the smallest set of consequential limits.

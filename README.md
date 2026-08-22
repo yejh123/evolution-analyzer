@@ -19,6 +19,10 @@ The three specialized skills are independent after inspection and may run in any
 
 Rerun inspection when the source directory changes materially or when a specialized skill discovers that an important artifact role was mapped incorrectly.
 
+Each `SKILL.md` contains all guidance required on every invocation.
+
+Shared schemas remain separate because they are machine contracts, and shared templates remain separate because they define output artifacts.
+
 ## Skill responsibilities
 
 | Skill | Owns | Does not own |
@@ -44,6 +48,10 @@ All paths below are relative to a user-selected analysis directory.
 | `analyze-proposal-chains` | `proposals/report.md`, `proposals/records/*.json`, `proposals/cards/*.md` | None |
 
 Each skill follows the user's requested report language even though the reusable skill instructions are written in English.
+
+Templates define minimum required content rather than a fixed outline.
+
+Skills may adapt optional sections, ordering, examples, and secondary metrics to the user's question and available evidence.
 
 ## Contracts
 
