@@ -43,7 +43,7 @@ All paths below are relative to a user-selected analysis directory.
 | Skill | Required output | Optional output |
 |---|---|---|
 | `inspect-evolution-run` | `inspection.md` | None |
-| `analyze-evolution-performance` | `performance.md` | Small supporting CSV tables |
+| `analyze-evolution-performance` | `performance.md`, `performance-points.csv`, `performance-by-iteration.png` | `performance-vs-cost.png` when aligned candidate cost exists |
 | `analyze-candidate-lineage` | `lineage/report.md`, `lineage/records/*.json` | None |
 | `analyze-proposal-chains` | `proposals/report.md`, `proposals/records/*.json`, `proposals/cards/*.md` | None |
 

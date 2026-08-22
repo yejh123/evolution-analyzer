@@ -1,74 +1,68 @@
-# Evolution Performance Analysis
+# <Method> on <task>: performance analysis
 
 ## 1. Scope
 
-State the source directory, analyzed runs, comparison question, inclusion rule, and exclusions.
+Explain the quantitative question, experimental units, source directory, inclusion rule, and exclusions.
 
-Define the evidence boundary when online, development, held-out, or post-hoc evaluations coexist.
+Define the outcome metric, optimizer-visible metric, candidate cost, their directions, and their evaluation splits. State when a metric is unavailable.
+
+Define `ROOT` once and use short aliases afterward.
 
 ## 2. TL;DR
 
-State the most important conclusions in direct language.
+State the initial-to-final outcome, valid observation count, evolution pattern, and performance-cost finding in direct language.
 
-Include the direction and magnitude of the main performance result, the number of valid observations, and the strongest qualification needed to interpret it.
-
-Do not summarize metrics that have no later analytical consequence.
+Include only qualifications that materially constrain those conclusions.
 
 ## 3. Experimental settings
 
-Describe the smallest comparable experimental unit and the settings required to interpret it.
+Use compact bullets or a small table. Include only settings needed to interpret the results:
 
-Use a compact table and include only dimensions established by evidence.
-
-| Dimension | Setting |
-|---|---|
-| Dataset or task | <value> |
-| Evolved artifact | <value> |
-| Meta-optimizer or proposer | <value> |
-| Worker and evaluator | <value> |
-| Initial candidate | <value> |
-| Optimization seeds | <value> |
-| Budget or stopping rule | <value> |
-| Evaluation protocol | <value> |
-| Candidate identity rule | <value> |
-| Validity rule | <value> |
-
-Add, remove, or rename rows when the local method uses different settings.
-
-Distinguish an optimization seed from a seed candidate when both exist.
+- task, dataset, and evolved artifact;
+- experimental units and initial artifact;
+- optimizer, worker, and evaluator roles;
+- search budget and stopping rule;
+- optimization and outcome evaluation protocols;
+- identity and validity rules.
 
 ## 4. Main result
 
-### Primary performance
+### 4.1 Primary outcome
 
-Present one main table containing the primary performance metric at the smallest comparable setting before aggregation.
+Name the outcome metric and direction. Present atomic units before any aggregate.
 
-Name the metric and its direction explicitly in the column header.
+| Unit | Initial outcome | Final outcome | Change | Identity | Outcome evidence | Search status |
+|---|---:|---:|---:|---|---|---|
+| <unit> | <value> | <value> | <change> | <changed, equivalent, unresolved> | <aligned, missing, unresolved> | <complete, partial, invalid> |
 
-| Setting | Seed | Initial <performance metric> | Final <performance metric> | Change | Performance outcome | Candidate identity | Validity |
-|---|---:|---:|---:|---:|---|---|---|
-| <setting> | <seed> | <value> | <value> | <paired change> | <improved, tied, declined, or unresolved> | <changed, content-equivalent, or unresolved> | <valid, partial, or invalid> |
+Adapt columns when aligned initial and final outcomes do not exist. Keep candidate-evaluation validity separate from experimental-unit search status. Keep cells short and explain qualifications below the table.
 
-Adapt the columns when the method does not expose an initial-to-final trajectory, but keep one clearly identified primary performance table.
+### 4.2 Analysis
 
-Show the valid observation count in every aggregate row.
+Explain the dominant outcome, variation across units, and whether score movement corresponds to content change. Place each evidence limitation beside the affected conclusion.
 
-### Analysis
+## 5. Evolution dynamics
 
-Explain the dominant performance pattern, important variation across settings or seeds, and whether score movement corresponds to candidate-content change.
+### 5.1 Performance over iteration
 
-Place each qualification beside the conclusion it limits.
+![Performance over iteration](performance-by-iteration.png)
 
-## 5. Additional analysis
+Define the plotted optimization metric, valid plotted rows, iteration semantics, and best-so-far envelope. State the main pattern.
 
-Add only subsections that materially change the interpretation of the main result.
+### 5.2 Performance-cost frontier
 
-Possible topics include cost and tokens, validity and failures, selection quality, measurement noise, generalization, checkpoint behavior, or setting-level heterogeneity.
+![Performance-cost frontier](performance-vs-cost.png)
 
-Choose subsection names and ordering from the available evidence and the user's question.
+Define candidate cost, axis scale, frontier basis, and marker semantics. State whether evolution improved performance, cost, both, or neither.
 
-Omit unsupported or inconsequential topics instead of filling every possible section.
+If comparable candidate cost is unavailable, replace this subsection with a concise explanation and omit the broken image link.
 
-## 6. Limitations
+## 6. Additional analysis
 
-State the confounded settings, missing observations, incompatible metrics, identity uncertainty, or evidence gaps that bound the conclusions.
+Add only findings that change interpretation, such as optimization spend, tokens, invalid proposals, measurement noise, selection quality, or held-out generalization.
+
+Do not repeat the main table or plots.
+
+## 7. Limitations
+
+State only consequential confounding, missing observations, incompatible metrics, identity uncertainty, or evidence gaps.
