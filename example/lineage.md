@@ -8,14 +8,7 @@
 
 谱系以单次优化运行为单位。本例只有 `router-video-seed0`；如果输入包含多个 seeds，应分别重建、绘图和解释，不能把不同 runs 的候选连接在一起。
 
-### 1.2 主要结论
-
-- 搜索前半段沿单一路径累积机制，后半段反复返回同一个稳定实现建立替代分支。
-- 搜索很快固定在基于历史相似问题的总体路由方法，之后主要收紧其适用条件，没有形成新的总体方法。
-- 失败类型决定了不同的后续动作：运行错误被就地修复，效果不佳的扩展则被放弃并从旧版本重新开始。
-- 谱系虽然明显分叉，但所有有效候选的开发性能相同，最终选择来自更早出现的低成本实现。
-
-### 1.3 路径约定
+### 1.2 路径约定
 
 - `ROOT`：源运行目录。
 - `R`：`ROOT/evolution/memory/reports`，保存每个候选的分析和 parent 选择。
@@ -52,31 +45,30 @@
 - 蓝色实线表示 `implementation_base`，绿色点线表示 `mechanism_source`，红色虚线表示 `negative_example`。
 - 节点形状区分 baseline、无效候选、普通候选、最终 frontier 和主候选。图中将 `candidate_0001` 等记录 ID 缩写为 `c1`；节点标签同时显示 Dev performance。边只表示历史影响，不表示性能提升。
 
-## 3. Lineage analysis
+## 3. Overall analysis
 
-### 3.1 `router-video-seed0` 完整拓扑
+- 搜索前半段沿单一路径累积机制，后半段反复返回同一个稳定实现建立替代分支。
+- 搜索很快固定在基于历史相似问题的总体路由方法，之后主要收紧其适用条件，没有形成新的总体方法。
+- 失败类型决定了不同的后续动作：运行错误被就地修复，效果不佳的扩展则被放弃并从旧版本重新开始。
+- 谱系虽然明显分叉，但所有有效候选的开发性能相同，最终选择来自更早出现的低成本实现。
+
+## 4. Lineage analysis
+
+### 4.1 `router-video-seed0` 完整拓扑
 
 ![Router candidate lineage](assets/lineage.png)
 
 图覆盖 baseline 和 10 个新候选。主干在 `candidate_0006` 后分成四个直接子候选；红色虚线显示后一个分支如何把前一个分支作为负面样例。
 
-### 3.2 逐候选分析
+### 4.2 候选索引
 
-- **`baseline`**：谱系根节点。它使用均匀随机路由，不从 Train outcome 学习。
-- **`candidate_0001`**：没有可确认的实现基础。它把 baseline 无法利用训练反馈作为负面样例，建立任务条件经验路由，但因 tensor 初始化错误未进入正式评估。
-- **`candidate_0002`**：基于 `candidate_0001`，保留任务条件路由，仅修复阻断 Train 生命周期的构造错误。
-- **`candidate_0003`**：基于 `candidate_0002`，保留按问题类型和全局选择模型的规则，并增加相似历史问题记录，以区分同类任务中的不同视频。
-- **`candidate_0004`**：基于 `candidate_0003`，保留相似问题记录，但加入问题类型与视频视角的默认选择、更高相似度阈值和多条历史记录一致才覆盖默认选择的规则。它成为最终主候选。
-- **`candidate_0005`**：基于 `candidate_0004`，不再直接转移历史问题的原始模型分数，而是转移它相对自身默认选择的分数差，减少不同问题类型之间的偏差。
-- **`candidate_0006`**：基于 `candidate_0005`，增加同视角硬过滤，随后成为后期搜索反复复用的实现基础。
-- **`candidate_0007`**：基于 `candidate_0006`，逐一排除当前训练问题后选择历史记录的影响强度；该变化降低 Train 表现，且没有改善 Dev。
-- **`candidate_0008`**：返回 `candidate_0006`，并把 `candidate_0007` 的校准作为负面样例；新分支尝试同任务、同视角的低相似度 fallback。
-- **`candidate_0009`**：再次返回 `candidate_0006`，并把 `candidate_0008` 的错误低相似度匹配作为负面样例；新分支改为跨任务、同视角匹配并要求两个邻居一致。
-- **`candidate_0010`**：第三次返回 `candidate_0006`，并放弃 `candidate_0009` 的语义分支；它只把强单邻居阈值从 0.80 降至 0.70。
+- **启动与修复：** `baseline ← unresolved root`（seed；Dev 7.32%；第 1 页）；`candidate_0001 ← unresolved root`（invalid；Dev N/A；第 1 页）；`candidate_0002 ← candidate_0001`（evaluated；Dev 7.32%；第 1 页）。前两次变化建立任务条件路由并修复阻断训练的构造错误。
+- **相似问题路由主干：** `candidate_0003 ← candidate_0002`（evaluated；Dev 7.32%；第 1 页）；`candidate_0004 ← candidate_0003`（final；Dev 7.32%；第 1 页）；`candidate_0005 ← candidate_0004`（frontier；Dev 7.32%；第 1 页）；`candidate_0006 ← candidate_0005`（frontier；Dev 7.32%；第 1 页）；`candidate_0007 ← candidate_0006`（frontier；Dev 7.32%；第 1 页）。这一主干依次加入历史相似问题、保守覆盖、相对分数转移、同视角过滤和留一调节。
+- **返回旧版本后的替代分支：** `candidate_0008 ← candidate_0006`（evaluated；Dev 7.32%；第 1 页）；`candidate_0009 ← candidate_0006`（frontier；Dev 7.32%；第 1 页）；`candidate_0010 ← candidate_0006`（frontier；Dev 7.32%；第 1 页）。三个候选分别尝试同任务弱匹配、跨任务弱匹配和较低的强单邻居阈值，并把前一失败分支作为负面样例。
 
 证据：`R/candidate_0001.md:3-15`；`R/candidate_0002.md:11-17` 至 `R/candidate_0005.md:11-21`；`S/iteration-0006/events.jsonl#line=108-109` 至 `S/iteration-0010/events.jsonl#line=118-119`；`R/candidate_0008.md:3-13` 至 `R/candidate_0010.md:1-15`。
 
-### 3.3 总体结论
+### 4.3 运行结论
 
 **搜索前期沿最新候选连续推进，后期转为围绕稳定祖先重新分支。** 9 个具有可识别实现基础的候选中，6 个直接修改上一轮候选；`candidate_0008`、`candidate_0009` 和 `candidate_0010` 则跨越 2、3、4 个 iterations 返回 `candidate_0006`。候选编号呈现为连续序列，但真实谱系在 iteration 6 后已经变成以 `candidate_0006` 为中心的四路分支。
 
@@ -86,6 +78,6 @@
 
 **谱系发生了明显分支，但 Dev performance 没有随结构变化提高。** 除无效的 `candidate_0001` 外，baseline 和所有已评估候选的 Dev performance 都是 7.32%。`candidate_0006` 成为复用中心，是因为它提供了稳定实现和可接受的 performance-cost 状态，而不是因为后续分支继续提高了主要性能指标。
 
-## 4. Interpretation boundary
+## 5. Interpretation boundary
 
 谱系图只保留有直接证据的影响。它不把代码相似性、上下文可见性或共同依赖当作 lineage，也不证明某条关系造成性能变化。`candidate_0001` 的实现基础无法确认，因此图只记录 baseline 对其设计方向的负面影响。

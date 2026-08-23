@@ -1,13 +1,19 @@
 {
-  "proposal_id": "proposal-invalid",
-  "time_scope": "unknown",
+  "run": "search-invalid",
+  "candidate": {
+    "local_id": "candidate_invalid",
+    "artifact_paths": [
+      "archive/candidate_invalid.json"
+    ]
+  },
+  "iteration": 1,
+  "time_scope": "generation through evaluation",
   "source_candidates": [],
-  "target_candidates": [],
   "chain": {
     "evidence": [
       {
         "status": "observed",
-        "text": "This assertion incorrectly omits evidence.",
+        "text": "This observed assertion incorrectly omits its evidence reference.",
         "evidence": [],
         "confidence": "high"
       }
@@ -15,31 +21,49 @@
     "reason": [
       {
         "status": "not_identifiable",
-        "text": "No reason was recorded.",
+        "text": "No decision basis was saved.",
         "evidence": [],
         "confidence": "unresolved"
       }
     ],
-    "solution": [
+    "mechanisms": [
       {
-        "status": "not_identifiable",
-        "text": "No solution was recorded.",
-        "evidence": [],
-        "confidence": "unresolved"
+        "status": "observed",
+        "text": "The candidate changed one configured parameter.",
+        "evidence": [
+          {
+            "artifact_path": "archive/candidate_invalid.json",
+            "locator": "parameter",
+            "observation": "The candidate record contains the changed value."
+          }
+        ],
+        "confidence": "high"
       }
     ],
     "outcome": [
       {
         "status": "not_identifiable",
-        "text": "No outcome was recorded.",
+        "text": "No candidate-aligned outcome was saved.",
+        "evidence": [],
+        "confidence": "unresolved"
+      }
+    ],
+    "response": [
+      {
+        "status": "not_identifiable",
+        "text": "No later optimizer response was saved.",
         "evidence": [],
         "confidence": "unresolved"
       }
     ]
   },
+  "analyst_critique": "The record cannot support the observed Evidence assertion without a source reference.",
+  "causal_support": "not_established",
   "evidence_boundary": {
     "optimizer_visible": "Unknown.",
     "post_hoc": "Unknown.",
-    "limitations": []
+    "limitations": [
+      "The example intentionally omits evidence for an observed assertion."
+    ]
   }
 }

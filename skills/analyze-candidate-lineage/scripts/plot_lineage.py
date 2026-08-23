@@ -3,9 +3,11 @@
 
 import argparse
 import csv
+import math
 import textwrap
 from collections import Counter, defaultdict
 from pathlib import Path
+from typing import NamedTuple
 
 import matplotlib
 
@@ -25,8 +27,9 @@ NODE_COLUMNS = (
     "iteration",
     "status",
     "label",
-    "dev_performance_pct",
+    "primary_metric",
 )
+LEGACY_NODE_COLUMNS = (*NODE_COLUMNS[:-1], "dev_performance_pct")
 EDGE_COLUMNS = ("run", "source", "target", "relation", "confidence")
 RELATION_STYLES = {
     "implementation_base": ("#3474D4", "-", "Implementation base"),
@@ -34,12 +37,13 @@ RELATION_STYLES = {
     "negative_example": ("#D8584B", "--", "Negative example"),
 }
 STATUS_STYLES = {
-    "seed": ("s", "#E5E9F0", "#667085", "Seed"),
+    "seed": ("s", "#E5E9F0", "#667085", "Initial state"),
+    "unevaluated": ("P", "#F3F4F6", "#7A8495", "Unevaluated"),
     "invalid": ("X", "#F4A261", "#B65D17", "Invalid"),
     "partial": ("^", "#FFF0D6", "#A96500", "Partial"),
     "evaluated": ("o", "#DFEAFA", "#3474D4", "Evaluated"),
-    "frontier": ("o", "#E3F3E9", "#27835A", "Final frontier"),
-    "final": ("D", "#F8D66D", "#A66A00", "Selected final"),
+    "frontier": ("o", "#E3F3E9", "#27835A", "Method frontier"),
+    "final": ("D", "#F8D66D", "#A66A00", "Selected output"),
 }
 CONFIDENCE_STYLES = {"high": (3.0, 0.95), "medium": (2.2, 0.68)}
 TEXT_COLOR = "#344054"
@@ -65,6 +69,20 @@ COMPACT_EDGE_VERTICAL_CLEARANCE = 0.9
 COMPACT_EDGE_CONTROL_RATIO = 0.28
 COMPACT_EDGE_TARGET_OFFSET = 0.46
 COMPACT_EDGE_ARROW_SCALE = 26
+DEFAULT_MAX_NODES_PER_PAGE = 24
+DEFAULT_MAX_ITERATION_SPAN = 12
+CONTEXT_ITERATION_OFFSET = 1
+PAGE_NUMBER_WIDTH = 2
+GENERIC_METRIC_LABEL = "Metric"
+LEGACY_METRIC_LABEL = "Dev"
+LEGACY_METRIC_SUFFIX = "%"
+CONTEXT_SUBTITLE = "Incoming sources repeated at left"
+
+
+class GraphPage(NamedTuple):
+    """Candidates assigned to one readable lineage page."""
+
+    primary_candidates: tuple[str, ...]
 
 
 def _parse_arguments() -> argparse.Namespace:
@@ -73,6 +91,17 @@ def _parse_arguments() -> argparse.Namespace:
     parser.add_argument("--edges", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--subtitle", default=None)
+    parser.add_argument("--metric-label", default=None)
+    parser.add_argument(
+        "--max-nodes-per-page",
+        default=DEFAULT_MAX_NODES_PER_PAGE,
+        type=int,
+    )
+    parser.add_argument(
+        "--max-iteration-span",
+        default=DEFAULT_MAX_ITERATION_SPAN,
+        type=int,
+    )
     return parser.parse_args()
 
 
@@ -86,10 +115,26 @@ def _read_csv(csv_path: Path, columns: tuple[str, ...]) -> list[CsvRow]:
         return list(reader)
 
 
+def _read_nodes_csv(csv_path: Path) -> tuple[list[CsvRow], bool]:
+    if not csv_path.is_file():
+        raise FileNotFoundError(f"CSV file does not exist: {csv_path}")
+    with csv_path.open(encoding="utf-8", newline="") as csv_file:
+        reader = csv.DictReader(csv_file)
+        fieldnames = tuple(reader.fieldnames or ())
+        if fieldnames not in (NODE_COLUMNS, LEGACY_NODE_COLUMNS):
+            raise ValueError(f"Node CSV header must be: {','.join(NODE_COLUMNS)}")
+        uses_legacy_metric = fieldnames == LEGACY_NODE_COLUMNS
+        nodes = list(reader)
+    if uses_legacy_metric:
+        for node in nodes:
+            node["primary_metric"] = node.pop("dev_performance_pct")
+    return nodes, uses_legacy_metric
+
+
 def _load_graph(
     nodes_path: Path, edges_path: Path
 ) -> tuple[list[CsvRow], list[CsvRow], str]:
-    nodes = _read_csv(nodes_path, NODE_COLUMNS)
+    nodes, uses_legacy_metric = _read_nodes_csv(nodes_path)
     edges = _read_csv(edges_path, EDGE_COLUMNS)
     if not nodes:
         raise ValueError("Node CSV is empty.")
@@ -106,10 +151,8 @@ def _load_graph(
         candidates.add(candidate)
         try:
             iteration = int(node["iteration"])
-            performance = (
-                float(node["dev_performance_pct"])
-                if node["dev_performance_pct"]
-                else None
+            primary_metric = (
+                float(node["primary_metric"]) if node["primary_metric"] else None
             )
         except ValueError as error:
             raise ValueError(
@@ -117,10 +160,15 @@ def _load_graph(
             ) from error
         if iteration < 0 or node["status"] not in STATUS_STYLES:
             raise ValueError(f"Node row {row_number} has invalid iteration or status.")
-        if performance is not None and not 0 <= performance <= 100:
+        if primary_metric is not None and not math.isfinite(primary_metric):
+            raise ValueError(f"Node row {row_number} has a non-finite metric.")
+        if (
+            uses_legacy_metric
+            and primary_metric is not None
+            and not 0 <= primary_metric <= 100
+        ):
             raise ValueError(f"Node row {row_number} has invalid Dev performance.")
 
-    base_targets: set[str] = set()
     relation_pairs: set[tuple[str, str]] = set()
     for row_number, edge in enumerate(edges, start=2):
         if (
@@ -145,13 +193,107 @@ def _load_graph(
                 f"{edge['source']} -> {edge['target']}"
             )
         relation_pairs.add(relation_pair)
-        if edge["relation"] == "implementation_base":
-            if edge["target"] in base_targets:
-                raise ValueError(
-                    "A candidate cannot have multiple implementation bases."
-                )
-            base_targets.add(edge["target"])
     return nodes, edges, run
+
+
+def _plan_graph_pages(
+    nodes: list[CsvRow],
+    *,
+    max_nodes_per_page: int,
+    max_iteration_span: int,
+) -> list[GraphPage]:
+    if max_nodes_per_page < 1:
+        raise ValueError("Maximum nodes per page must be positive.")
+    if max_iteration_span < 1:
+        raise ValueError("Maximum iteration span must be positive.")
+
+    indexed_nodes = list(enumerate(nodes))
+    ordered_nodes = sorted(
+        indexed_nodes,
+        key=lambda indexed_node: (
+            int(indexed_node[1]["iteration"]),
+            indexed_node[0],
+        ),
+    )
+    pages: list[GraphPage] = []
+    page_candidates: list[str] = []
+    page_start_iteration = 0
+    for _, node in ordered_nodes:
+        iteration = int(node["iteration"])
+        exceeds_node_limit = len(page_candidates) >= max_nodes_per_page
+        exceeds_iteration_limit = (
+            bool(page_candidates)
+            and iteration - page_start_iteration > max_iteration_span
+        )
+        if exceeds_node_limit or exceeds_iteration_limit:
+            pages.append(GraphPage(primary_candidates=tuple(page_candidates)))
+            page_candidates = []
+        if not page_candidates:
+            page_start_iteration = iteration
+        page_candidates.append(node["candidate"])
+    if page_candidates:
+        pages.append(GraphPage(primary_candidates=tuple(page_candidates)))
+    return pages
+
+
+def _candidate_page_numbers(pages: list[GraphPage]) -> dict[str, int]:
+    return {
+        candidate: page_number
+        for page_number, page in enumerate(pages, start=1)
+        for candidate in page.primary_candidates
+    }
+
+
+def _prepare_page_graph(
+    *,
+    page: GraphPage,
+    page_numbers: dict[str, int],
+    nodes: list[CsvRow],
+    edges: list[CsvRow],
+) -> tuple[list[CsvRow], list[CsvRow], dict[str, tuple[int, int]]]:
+    primary_candidates = set(page.primary_candidates)
+    page_edges = [edge for edge in edges if edge["target"] in primary_candidates]
+    context_candidates = {
+        edge["source"]
+        for edge in page_edges
+        if edge["source"] not in primary_candidates
+    }
+    nodes_by_candidate = {node["candidate"]: node for node in nodes}
+    primary_iterations = [
+        int(nodes_by_candidate[candidate]["iteration"])
+        for candidate in page.primary_candidates
+    ]
+    context_position = min(primary_iterations) - CONTEXT_ITERATION_OFFSET
+    context_details: dict[str, tuple[int, int]] = {}
+    page_nodes: list[CsvRow] = []
+    for candidate in sorted(
+        context_candidates,
+        key=lambda context_candidate: (
+            int(nodes_by_candidate[context_candidate]["iteration"]),
+            context_candidate,
+        ),
+    ):
+        source_node = nodes_by_candidate[candidate]
+        context_details[candidate] = (
+            int(source_node["iteration"]),
+            page_numbers[candidate],
+        )
+        context_node = source_node.copy()
+        context_node["iteration"] = str(context_position)
+        page_nodes.append(context_node)
+    page_nodes.extend(
+        nodes_by_candidate[candidate] for candidate in page.primary_candidates
+    )
+    return page_nodes, page_edges, context_details
+
+
+def _page_output_path(output_path: Path, page_number: int, page_count: int) -> Path:
+    if page_count == 1:
+        return output_path
+    page_suffix = str(page_number).zfill(PAGE_NUMBER_WIDTH)
+    return output_path.with_name(
+        f"{output_path.stem}-page-{page_suffix}{output_path.suffix}"
+    )
 
 
 def _choose_layout_parents(edges: list[CsvRow]) -> dict[str, str]:
@@ -292,6 +434,12 @@ def _short_candidate_id(candidate: str) -> str:
     return f"c{int(suffix)}" if suffix.isdigit() else candidate
 
 
+def _format_metric(metric: str, suffix: str, *, precision: int) -> str:
+    if not metric:
+        return "N/A"
+    return f"{float(metric):.{precision}g}{suffix}"
+
+
 def _draw_edges(
     axes: Axes,
     edges: list[CsvRow],
@@ -390,6 +538,9 @@ def _draw_nodes(
     positions: dict[str, Position],
     *,
     uses_compact_labels: bool,
+    metric_label: str,
+    metric_suffix: str,
+    context_details: dict[str, tuple[int, int]],
 ) -> None:
     branch_counts = Counter(
         round(y_position, ndigits=3) for _, y_position in positions.values()
@@ -399,8 +550,9 @@ def _draw_nodes(
         candidate = node["candidate"]
         x_position, y_position = positions[candidate]
         marker, face_color, edge_color, _ = STATUS_STYLES[node["status"]]
-        performance = node["dev_performance_pct"]
-        dev_label = f"Dev {float(performance):.2f}%" if performance else "Dev N/A"
+        primary_metric = node["primary_metric"]
+        full_metric = _format_metric(primary_metric, metric_suffix, precision=4)
+        metric_text = f"{metric_label} {full_metric}"
         axes.scatter(
             x_position,
             y_position,
@@ -412,13 +564,19 @@ def _draw_nodes(
             zorder=3,
         )
         if uses_compact_labels:
-            compact_performance = f"{float(performance):.1f}%" if performance else "N/A"
+            compact_metric = _format_metric(primary_metric, metric_suffix, precision=3)
+            context_detail = context_details.get(candidate)
+            context_text = (
+                f"\nfrom p{context_detail[1]}, d{context_detail[0]}"
+                if context_detail
+                else ""
+            )
             axes.text(
                 x_position,
                 y_position,
-                f"{_short_candidate_id(candidate)}\n{compact_performance}",
+                f"{_short_candidate_id(candidate)}{context_text}\n{compact_metric}",
                 color=TEXT_COLOR,
-                fontsize=11.5,
+                fontsize=10.5 if context_detail else 11.5,
                 fontweight="bold",
                 ha="center",
                 va="center",
@@ -432,11 +590,16 @@ def _draw_nodes(
         )
         candidate_label = _short_candidate_id(candidate)
         label = "\n".join(textwrap.wrap(node["label"], width=18))
+        context_detail = context_details.get(candidate)
+        if context_detail:
+            label = (
+                f"from page {context_detail[1]}, display {context_detail[0]}\n{label}"
+            )
         candidate_label = f"{candidate_label}\n{label}"
         axes.text(
             x_position,
             y_position + (0.34 if place_above else -0.34),
-            f"{candidate_label}\n{dev_label}",
+            f"{candidate_label}\n{metric_text}",
             color=TEXT_COLOR,
             fontsize=14.5,
             fontweight="semibold",
@@ -476,11 +639,17 @@ def _style_axes(
     subtitle: str,
     *,
     vertical_margin: float,
+    page_number: int,
+    page_count: int,
+    has_context_nodes: bool,
 ) -> None:
     iterations = [int(node["iteration"]) for node in nodes]
     branches = [position[1] for position in positions.values()]
+    title = "Candidate Lineage"
+    if page_count > 1:
+        title = f"{title} | Page {page_number} of {page_count}"
     axes.set_title(
-        "Candidate Lineage",
+        title,
         color=TEXT_COLOR,
         fontsize=30,
         fontweight="bold",
@@ -497,8 +666,16 @@ def _style_axes(
         ha="left",
         va="bottom",
     )
-    axes.set_xlabel("Iteration", color=TEXT_COLOR, fontsize=19, labelpad=14)
-    axes.set_xticks(range(min(iterations), max(iterations) + 1))
+    axes.set_xlabel("Display coordinate", color=TEXT_COLOR, fontsize=19, labelpad=14)
+    iteration_ticks = list(range(min(iterations), max(iterations) + 1))
+    axes.set_xticks(iteration_ticks)
+    if has_context_nodes:
+        axes.set_xticklabels(
+            [
+                "Prior page" if tick == min(iterations) else str(tick)
+                for tick in iteration_ticks
+            ]
+        )
     axes.tick_params(axis="x", colors="#667085", labelsize=15)
     axes.set_yticks([])
     axes.grid(axis="x", color=GRID_COLOR, linewidth=1.2, alpha=0.85)
@@ -510,12 +687,19 @@ def _style_axes(
     axes.set_ylim(min(branches) - vertical_margin, max(branches) + vertical_margin)
 
 
-def main() -> None:
-    """Read lineage CSV files and render one run's graph."""
-
-    arguments = _parse_arguments()
-    nodes, edges, run = _load_graph(arguments.nodes, arguments.edges)
-    uses_compact_labels = len(nodes) >= COMPACT_GRAPH_MINIMUM_NODES
+def _render_page(
+    *,
+    nodes: list[CsvRow],
+    edges: list[CsvRow],
+    context_details: dict[str, tuple[int, int]],
+    output_path: Path,
+    subtitle: str,
+    metric_label: str,
+    metric_suffix: str,
+    page_number: int,
+    page_count: int,
+) -> None:
+    uses_compact_labels = page_count > 1 or len(nodes) >= COMPACT_GRAPH_MINIMUM_NODES
     iteration_width = (
         COMPACT_ITERATION_WIDTH if uses_compact_labels else ITERATION_WIDTH
     )
@@ -530,7 +714,8 @@ def main() -> None:
         edges=edges,
         positions=initial_positions,
     )
-    iteration_count = max(int(node["iteration"]) for node in nodes) + 1
+    iterations = [int(node["iteration"]) for node in nodes]
+    iteration_count = max(iterations) - min(iterations) + 1
     branch_count = len({position[1] for position in positions.values()})
     figure_size = (
         max(MIN_FIGURE_WIDTH, iteration_count * iteration_width),
@@ -550,15 +735,24 @@ def main() -> None:
         nodes=nodes,
         positions=positions,
         uses_compact_labels=uses_compact_labels,
+        metric_label=metric_label,
+        metric_suffix=metric_suffix,
+        context_details=context_details,
     )
+    page_subtitle = subtitle
+    if context_details:
+        page_subtitle = f"{subtitle} | {CONTEXT_SUBTITLE}"
     _style_axes(
         axes=axes,
         nodes=nodes,
         positions=positions,
-        subtitle=arguments.subtitle or run,
+        subtitle=page_subtitle,
         vertical_margin=(
             COMPACT_VERTICAL_MARGIN if uses_compact_labels else VERTICAL_MARGIN
         ),
+        page_number=page_number,
+        page_count=page_count,
+        has_context_nodes=bool(context_details),
     )
     figure.legend(
         handles=_legend_handles(),
@@ -569,9 +763,82 @@ def main() -> None:
         bbox_to_anchor=(0.5, 0.01),
     )
     figure.subplots_adjust(left=0.04, right=0.98, top=0.86, bottom=0.21)
-    arguments.output.parent.mkdir(parents=True, exist_ok=True)
-    figure.savefig(arguments.output, dpi=OUTPUT_DPI, facecolor=figure.get_facecolor())
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    figure.savefig(output_path, dpi=OUTPUT_DPI, facecolor=figure.get_facecolor())
     plt.close(figure)
+
+
+def _render_graph(
+    *,
+    nodes: list[CsvRow],
+    edges: list[CsvRow],
+    output_path: Path,
+    subtitle: str,
+    metric_label: str,
+    metric_suffix: str,
+    max_nodes_per_page: int,
+    max_iteration_span: int,
+) -> list[Path]:
+    pages = _plan_graph_pages(
+        nodes,
+        max_nodes_per_page=max_nodes_per_page,
+        max_iteration_span=max_iteration_span,
+    )
+    page_numbers = _candidate_page_numbers(pages)
+    output_paths: list[Path] = []
+    for page_number, page in enumerate(pages, start=1):
+        page_nodes, page_edges, context_details = _prepare_page_graph(
+            page=page,
+            page_numbers=page_numbers,
+            nodes=nodes,
+            edges=edges,
+        )
+        page_output_path = _page_output_path(
+            output_path=output_path,
+            page_number=page_number,
+            page_count=len(pages),
+        )
+        _render_page(
+            nodes=page_nodes,
+            edges=page_edges,
+            context_details=context_details,
+            output_path=page_output_path,
+            subtitle=subtitle,
+            metric_label=metric_label,
+            metric_suffix=metric_suffix,
+            page_number=page_number,
+            page_count=len(pages),
+        )
+        output_paths.append(page_output_path)
+    return output_paths
+
+
+def main() -> None:
+    """Read lineage CSV files and render one run's graph pages."""
+
+    arguments = _parse_arguments()
+    _, uses_legacy_metric = _read_nodes_csv(arguments.nodes)
+    nodes, edges, run = _load_graph(arguments.nodes, arguments.edges)
+    metric_label = arguments.metric_label or (
+        LEGACY_METRIC_LABEL if uses_legacy_metric else GENERIC_METRIC_LABEL
+    )
+    metric_suffix = (
+        LEGACY_METRIC_SUFFIX
+        if uses_legacy_metric and arguments.metric_label is None
+        else ""
+    )
+    output_paths = _render_graph(
+        nodes=nodes,
+        edges=edges,
+        output_path=arguments.output,
+        subtitle=arguments.subtitle or run,
+        metric_label=metric_label,
+        metric_suffix=metric_suffix,
+        max_nodes_per_page=arguments.max_nodes_per_page,
+        max_iteration_span=arguments.max_iteration_span,
+    )
+    for output_path in output_paths:
+        print(output_path)
 
 
 if __name__ == "__main__":

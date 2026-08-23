@@ -1,32 +1,24 @@
 {
-  "proposal_id": "proposal-17",
-  "time_scope": "iteration 17 proposer session through candidate evaluation",
-  "source_candidates": [
-    {
-      "local_id": "cand016_frugal_contrast",
-      "artifact_paths": [
-        "workspace/history/candidates/cand016_frugal_contrast"
-      ]
-    }
-  ],
-  "target_candidates": [
-    {
-      "local_id": "cand031_terse_elim4",
-      "artifact_paths": [
-        "workspace/history/candidates/cand031_terse_elim4"
-      ]
-    }
-  ],
+  "run": "search-0",
+  "candidate": {
+    "local_id": "population_member_07",
+    "artifact_paths": [
+      "archive/population_member_07.json"
+    ]
+  },
+  "iteration": 0,
+  "time_scope": "search initialization through first batch evaluation",
+  "source_candidates": [],
   "chain": {
     "evidence": [
       {
         "status": "observed",
-        "text": "Two failure traces showed that the correct option never entered the vote set.",
+        "text": "The search initializer used the parameter bounds saved in the run configuration.",
         "evidence": [
           {
-            "artifact_path": "workspace/history/candidates/cand031_terse_elim4/run.py",
-            "locator": "candidate rationale",
-            "observation": "The rationale identifies two referenced failures where the gold option was absent from the vote set."
+            "artifact_path": "search.yaml",
+            "locator": "initialization.parameter_bounds",
+            "observation": "The saved bounds match the values used to create the initial population."
           }
         ],
         "confidence": "high"
@@ -34,27 +26,27 @@
     ],
     "reason": [
       {
-        "status": "optimizer_claimed",
-        "text": "Majority voting cannot recover an option that was never proposed.",
+        "status": "observed",
+        "text": "The initializer sampled the configured search space to establish the first population.",
         "evidence": [
           {
-            "artifact_path": "workspace/history/candidates/cand031_terse_elim4/run.py",
-            "locator": "candidate rationale",
-            "observation": "The optimizer states that the vote mechanism cannot select an absent option."
+            "artifact_path": "events.jsonl",
+            "locator": "event=population_initialized",
+            "observation": "The event records the configured initialization rule and generated member identifiers."
           }
         ],
         "confidence": "high"
       }
     ],
-    "solution": [
+    "mechanisms": [
       {
         "status": "observed",
-        "text": "The disagreement path evaluates all four options by elimination.",
+        "text": "The candidate set the exploration coefficient to 0.25.",
         "evidence": [
           {
-            "artifact_path": "workspace/history/candidates/cand031_terse_elim4/run.py",
-            "locator": "disagreement branch",
-            "observation": "The target implementation opens all four options during disagreement."
+            "artifact_path": "archive/population_member_07.json",
+            "locator": "exploration_coefficient",
+            "observation": "The materialized candidate records a value of 0.25."
           }
         ],
         "confidence": "high"
@@ -63,12 +55,12 @@
     "outcome": [
       {
         "status": "observed",
-        "text": "Development score increased while sealed test score decreased.",
+        "text": "The candidate completed the first batch evaluation with a score of 0.61.",
         "evidence": [
           {
-            "artifact_path": "summary.json",
-            "locator": "genesis_test_score, dev_best, and test_score",
-            "observation": "The recorded development improvement did not transfer to the sealed test result."
+            "artifact_path": "evaluations.jsonl",
+            "locator": "candidate=population_member_07,batch=1",
+            "observation": "The candidate-aligned evaluation records completion and score 0.61."
           }
         ],
         "confidence": "high"
@@ -76,18 +68,26 @@
     ],
     "response": [
       {
-        "status": "not_identifiable",
-        "text": "The available example does not include enough later history to determine the optimizer's response.",
-        "evidence": [],
-        "confidence": "unresolved"
+        "status": "observed",
+        "text": "The optimizer allocated this candidate one additional evaluation after the batch comparison.",
+        "evidence": [
+          {
+            "artifact_path": "allocation.jsonl",
+            "locator": "candidate=population_member_07,round=2",
+            "observation": "The allocation record explicitly selects this candidate for another evaluation."
+          }
+        ],
+        "confidence": "high"
       }
     ]
   },
+  "analyst_critique": "The artifacts align the decision and outcome, but the first batch does not isolate the exploration coefficient's effect.",
+  "causal_support": "partial",
   "evidence_boundary": {
-    "optimizer_visible": "Candidate history, development feedback, and proposer-visible traces before the proposal.",
-    "post_hoc": "Sealed test results read only during analysis.",
+    "optimizer_visible": "The saved search configuration and first-batch evaluation were visible before adaptive allocation.",
+    "post_hoc": "The analyst compared the candidate record, evaluation, and later allocation event.",
     "limitations": [
-      "The example intentionally omits later proposal history."
+      "No matched candidate differs only in the exploration coefficient."
     ]
   }
 }

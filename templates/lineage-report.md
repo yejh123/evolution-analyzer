@@ -2,46 +2,42 @@
 
 ## 1. Overview
 
-### 1.1 Task and runs
-
-Explain the task, what the evolving harness does, the included runs, candidate range, and source-root alias.
-
-### 1.2 Overall analysis
-
-State the consequential findings in plain language. For one run, preview search structure, strategy evolution, response to outcomes, and final selection. For multiple runs, synthesize common patterns and meaningful differences. Mention evidence limits only when they change interpretation.
+Explain the task, shared-state run boundaries, included versions, primary metric, source alias, and evidence availability.
 
 ## 2. Key concepts
 
-Define candidate, source, target, direct influence, transitive inheritance, the three relations, confidence, candidate aliases, evaluation metric, cost, frontier, final candidate, node status, and graph encoding in plain language.
+Define version domains, candidate version, exact ID, implementation parent, other direct influence, unresolved root, relation taxonomy, confidence, run-local chronology, primary metric, frontier or population state when relevant, and graph encoding.
 
-## 3. Lineage analysis
+## 3. Overall analysis
 
-### 3.1 <run alias>
+State the most consequential topology, migration or branch reuse, outcome response, selection timing, and provenance conclusions. Compare runs only where the evidence supports a shared pattern or meaningful difference.
 
-![Candidate Lineage](assets/<lineage image>)
+## 4. Lineage analysis
 
-Explain graph coverage and omitted unresolved relations.
+Create one subsection per shared causal run.
 
-#### Every candidate
+### <run alias>
 
-- **`<candidate>`:** <direct implementation base, other direct influence, and main preserved or changed behavior>
+Embed every page in order.
 
-Repeat for every candidate in iteration order.
+![Candidate Lineage, page 1](assets/<lineage image or page 1>)
+
+Explain page coverage and repeated context nodes.
+
+#### Candidate index
+
+Group by the most useful causal unit, such as phase, generation, batch, island, checkpoint, or branch.
+
+- **<group>:** `<exact ID> <- <exact implementation parent IDs or unresolved root>` (<status>; <primary metric or N/A>; page <n>); <repeat compact entries so every version appears exactly once>.
 
 #### Run conclusions
 
-**<Plain-language conclusion sentence without candidate IDs.>** <Supporting candidate relations, chronological mechanism changes, and aligned outcomes.>
+**<Plain-language conclusion without unexplained IDs.>** <Support with exact versions, relations, mechanisms, outcomes, and the relevant evidence limit.>
 
-Explain the material topology, changes to the overall harness strategy versus local refinements, outcome-driven repair or branch switching, relationship to final selection, and provenance limits supported by the run. Each conclusion must be supported by multiple candidates, a complete branch, or an explicit branch decision with aligned outcomes. When direct edges are sparse, distinguish observed chronological mechanism evolution from ancestry instead of omitting the analysis.
+Expand only consequential branches, migrations, repairs, selections, and unresolved evidence. When edges are sparse, analyze chronology separately from ancestry.
 
-Write natural prose in the requested language. Remove untranslated workflow language, doubled punctuation, missing spaces around candidate aliases or Latin terms, and repeated conclusion frames before finishing.
+For multiple runs, close with a concise synthesis of common patterns and differences.
 
-Reconcile every prose count and its noun phrase with the node CSV. `Graph nodes` means all node rows; distinguish proposer-generated, invalid, partial, completed-Dev, frontier, and returned subsets, and never include a candidate with no Dev value in a claim about a shared Dev result.
+## 5. Interpretation boundary
 
-Keep iteration numbers run-local. For cross-run conclusions, state each run's range separately or count candidates or proposer actions; never sum iteration indices or spans into a total number of rounds.
-
-Repeat the run subsection for each independent run. When multiple runs are present, compare shared patterns, differences, selection timing, late-search behavior, historical-candidate reuse, and provenance coverage.
-
-## 4. Interpretation boundary
-
-State unresolved origins and evidence limits that change interpretation. Clarify that lineage edges show direct historical influence, not performance causality. Link records and graph CSV files in `assets/`.
+State unresolved origins and evidence limits that change interpretation. Clarify that lineage is not performance causality and that context visibility is not influence. Link the JSONL records and every graph CSV in `assets/`.

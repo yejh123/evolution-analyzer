@@ -1,66 +1,55 @@
-# <Method> on <task>: <proposal-chain title in the requested language>
+# <Method> on <task>: <decision-chain title in the requested language>
 
 ## 1. Overview
 
 ### 1.1 Task and runs
 
-Explain the task, what the evolving harness does, Train and Dev, included runs, candidate ranges, and source-root alias.
+Explain the task, optimizer type, evaluation boundaries, included searches, in-scope candidate states, and source alias. State which states were created or updated inside the analyzed search and which externally created states were excluded. Include initial population members when the search created them.
 
-### 1.2 Reason visibility
+### 1.2 Decision visibility
 
-State which proposer messages, commands, reports, and code changes are visible. Clarify that Recorded reason is not private chain of thought and that missing reasoning remains unidentified.
-
-### 1.3 Overall analysis
-
-Use conclusion-first paragraphs to analyze the common proposal workflow, validation workflow, evidence quality, reasoning quality, intervention isolation, outcome alignment, next-proposer responses, search-direction changes, and repeated cross-run patterns. Begin each analytical paragraph with a bold conclusion sentence. Discuss best-of-many Dev selection and sealed evaluation when available.
+In plain language, quantify how many candidates preserve decision inputs, a recorded decision basis, an outcome, and an explicit later optimizer response. Explain what the artifacts preserve and why information is missing. Defer formal stage names and status labels until Key concepts.
 
 ## 2. Key concepts
 
-Define the task terms, candidate, proposer, Evidence, Recorded reason, Mechanisms, Outcome, Next-proposer response, Analyst critique, assertion status, and causal support in plain language.
+Define the task terms, optimizer, candidate and version domains, five chain stages, Analyst critique, assertion status, and causal support in plain language. Explain that optimizer can mean an agent, mutation operator, search algorithm, or human process.
 
-## 3. Proposal chain analysis
+## 3. Overall analysis
 
-### 3.1 <run alias>
+Use conclusion-first paragraphs to synthesize the common decision workflow, generation or update quality, outcome alignment, feedback closure, search direction, and final-selection evidence. Discuss shared batch or population behavior at its actual scope. The concepts needed by these conclusions must already be defined above.
+
+## 4. Proposal chain analysis
+
+Create one subsection per run. Keep its maps, complete candidate table, shared workflow, and selected detailed cards together.
 
 ![Proposal Chain Map](assets/<proposal map or first page>)
 
-Embed later pages in order when the run is paginated.
+Embed later pages in order.
 
-Explain that one row is one candidate, arrows follow time, and Analyst critique is post-hoc.
-
-Use a compact main table with at most five columns and one substantive row per proposer-generated candidate. Do not include a framework-provisioned seed with no proposal chain.
-
-| Candidate | Main change | Outcome | Next response | Causal support |
+| Candidate | Main change | Outcome | Next optimizer response | Causal support |
 |---|---|---|---|---|
-| `<candidate>` | <direct behavior description> | <short result> | <short response> | <level> |
+| `<candidate>` | <direct behavior description> | <short aligned result> | <short explicit response> | <level> |
 
-Keep this run's maps, table, shared-session explanation, and cards together. For a run with at most 12 candidates and mostly visible reasoning, repeat the following full card for every candidate.
+Include every candidate generated or updated inside the analyzed search. Exclude only states created outside the search. Explain shared batch, population, or session evidence and feedback once at their real scope, then state only candidate-specific differences in rows and cards. State why the selected cards are necessary for run-level conclusions.
 
-For a longer or low-observability run, state the material-chain selection rule in the requested language, keep complete coverage in the table and records, and use full cards only for failures, new top-level strategies, final or material frontier effects, unusually large outcomes, explicit responses, or a role in a consequential repeated sequence. Explicit reasoning alone is insufficient when it only explains a minor variation. Explain shared multi-candidate session workflow once before its cards.
+Use `Not identifiable` for missing stages in the CSV and maps.
 
 #### `<candidate>`: <short direct description in the requested language>
 
-**Process overview.** <Synthesize the candidate-specific upstream basis, implemented direction, consequential outcome, and later response in event order. Keep generic generation, syntax-check, and outer-evaluation workflow in the run-level paragraph.>
+**Process overview.** <Candidate-specific event sequence and significance.>
 
-- **Evidence.** <one or more consequential pre-generation facts used by the proposer>
-- **Recorded reason.** <visible diagnosis and direction, or not identifiable>
-- **Mechanisms.** <major intended and materialized behavior changes>
-- **Outcome.** <candidate-aligned evaluation relevant to the claim>
-- **Next-proposer response.** <explicit later reaction, or not identifiable>
+- **Evidence.** <consequential pre-decision inputs or Not identifiable>
+- **Recorded reason.** <saved diagnosis, objective, basis, or direction or Not identifiable>
+- **Mechanisms.** <major intended and materialized changes>
+- **Outcome.** <aligned validation, evaluation, cost, and search result>
+- **Next optimizer response.** <explicit later repair, refinement, search-used archive action, parent reselection, population response, adaptive allocation, or Not identifiable>
 
-**Analyst critique.** <Post-hoc judgment of evidence use, logical closure, causal support, and proposer weaknesses.>
+**Analyst critique.** <Post-hoc judgment of the chain's logic, evidence use, and causal support.>
 
 Evidence: `<locator>`.
 
-Repeat according to the selected detail mode, then start the complete subsection for the next independent run.
-Explain shared session workflow before the affected candidate sections and do not repeat generic visibility or validation boilerplate inside every candidate.
-Evidence must state a proposer-visible input, while Recorded reason states the diagnosis or direction derived from it; never duplicate the same sentence across both fields.
-Make Analyst critique candidate-specific and move repeated run-wide limitations to Overall analysis.
-Write all explanatory prose in the requested language. Avoid untranslated workflow verbs, repeated sentence frames, doubled closing punctuation, and missing spaces around candidate aliases or Latin terms.
-Remove full cards that add no analytical value beyond the main-table row. Search for repeated phrase families, not only exact duplicate sentences.
-Mechanically confirm that no two full cards have an identical complete Process overview paragraph or identical complete Analyst critique paragraph.
-Reconcile every prose count and its noun phrase with the candidate outcomes. `Graph nodes` means every node, including seeds and incomplete nodes; distinguish generated, invalid, partial, Train-complete, Dev-complete, frontier, returned, and selection-eligible subsets, and never include a candidate with no Dev value in a claim about a shared Dev result. Translate internal instruction names such as `evidence-density mode` in the report.
+Repeat only for chains that add analytical value beyond the complete table. For long runs, prefer the smallest set that establishes distinct patterns, transitions, failures, feedback closures, or selection decisions.
 
-## 4. Interpretation boundary
+## 5. Interpretation boundary
 
-State only consequential missing reasoning, missing response, evaluation granularity, and attribution limits. Link proposal records and graph CSV data in `assets/`.
+State only consequential limits on decision visibility, response recovery, batch or population attribution, evaluation granularity, and causal support. Link the complete records and CSV in `assets/`.

@@ -2,72 +2,50 @@
 
 ## 1. Scope
 
-Use one short paragraph to define the question, experimental units, source-root alias, and inclusion rule.
-
-Then use compact bullets to name the outcome, optimization performance, candidate cost, directions, splits, and units. Do not enumerate input files.
+Define the question, causally connected search units, finest recoverable version/state rule, source alias, native-order and display-coordinate mapping, the one comparable measure stored in the CSV, other assessment protocols reported separately, aligned cost, outcome evidence, directions, and units.
 
 ## 2. TL;DR
 
-State the outcome, optimization-performance change, candidate-cost change, and strongest evidence limit.
+State the main result, selected-output cardinality and quality, cost tradeoff when available, and strongest evidence limit.
 
 ## 3. Experimental setup
 
-Include only the task, evolved artifact, optimizer, worker, search budget, selection rule, and evaluation protocol needed to interpret the numbers.
-
-Define candidate validity and experimental-unit search status separately.
-
-Use a table only when every value is short and atomic. Otherwise use concise, non-overlapping bullets.
+Include only the task, evolving artifact, search organization, models or tools, budget, assessment protocol, retention or selection rule, and validity definition needed to interpret the results. Source code is optional.
 
 ## 4. Experimental results
 
 ### 4.1 Main result
 
-Use no more than five short columns. Remove a column when it is mostly unavailable.
+Lead with the overall result and use at most five short columns. Remove mostly empty columns and explain identity or repeated-assessment qualifications below the table.
 
-| Run | Outcome | Optimization performance | Candidate cost | Status |
+| Search unit | Selected output(s) | Optimization measure | Aligned cost | Search status |
 |---|---:|---:|---:|---|
-| <run> | <final value or aligned change> | <initial to final> | <initial to final> | <search status> |
+| <unit> | <zero, one, or multiple outputs and outcomes> | <initial to selected or range> | <initial to selected or range> | <status> |
 
-State the overall conclusion first. Then explain outcome alignment, identity, missing values, and evidence.
+### 4.2 Version or state metrics
 
-### 4.2 Candidate metrics by run
+For each comparable search unit, summarize recovered states and validity, performance and cost distributions, and zero, one, or multiple selected outputs. State whether a method frontier was recorded. If not, report any analytical cost curve only as a non-dominated envelope.
 
-For each run, summarize all candidates:
-
-- **All candidates:** count and validity, metric distributions, and frontier size;
-- **Returned candidate:** name, iteration, performance, and cost;
-- **Main changes:** one brief source-backed sentence with at most three dominant mechanism changes among returned and frontier candidates.
-
-Keep the full candidate rows, frontier member list, and identity hashes in `assets/performance-points.csv` or the internal audit, not in the report.
-
-Translate these template labels into the requested report language. Reuse each run alias exactly in the CSV, main table, candidate heading, and plot legend.
+Keep every observation of the chosen comparable measure in `assets/performance-points.csv`, plus one empty row for each state without that measure. Report incompatible assessment protocols separately. Compare artifact changes only when a recoverable representation supports them.
 
 ## 5. Experimental analysis
 
 ### 5.1 Overall conclusions
 
-Report only patterns supported across comparable runs. Begin with the conclusion, then provide evidence.
+Use conclusion-first paragraphs for patterns supported across comparable search units. Treat isolated observations as limits or consequential exceptions.
 
-Do not organize this section by run. Treat an isolated run pattern as a limitation or consequential exception, not an overall finding.
+### 5.2 Performance over display coordinates
 
-### 5.2 Performance over iterations
+![Performance over display coordinates](assets/performance-by-iteration.png)
 
-![Performance over iterations](assets/performance-by-iteration.png)
+Explain native-order preservation, the integer display mapping, plot encoding, and observed progression. Do not infer causality from adjacency, spacing, or a topological ordering.
 
-State the cross-run evolution pattern first. Then define candidate points, best-so-far lines, markers, and the displayed y-range.
+### 5.3 Cost-performance tradeoff
 
-If a few valid outliers fall outside a focused range, state their count and range.
+![Cost-performance tradeoff](assets/performance-vs-cost.png)
 
-### 5.3 Performance-cost frontier
-
-![Performance-cost frontier](assets/performance-vs-cost.png)
-
-State the cross-run performance-cost conclusion first. Then define candidate cost, axis scale, frontier basis, and markers.
-
-If candidate cost is unavailable, omit this subsection and the image.
+Explain the aligned cost, scale, markers, and curve basis. Name an explicit method frontier when recorded; otherwise call the analytical curve a non-dominated envelope. Omit this subsection when aligned cost is unavailable.
 
 ## 6. Limitations
 
-State only consequential missing outcomes, incompatible protocols, uncertainty, confounding, or validity limits.
-
-Use one concise evidence line per subsection where possible. Define source paths through the Scope alias instead of repeating long paths.
+State only consequential missing states, missing or incompatible assessments, uncertain identity or ordering, absent source representations, confounding, or validity limits.

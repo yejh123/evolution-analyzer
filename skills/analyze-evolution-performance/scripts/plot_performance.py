@@ -28,7 +28,7 @@ CSV_COLUMNS = (
     "role",
     "frontier",
 )
-VALID_STATUSES = {"valid", "partial", "invalid"}
+VALID_STATUSES = {"valid", "partial", "invalid", "unevaluated"}
 VALID_ROLES = {"candidate", "initial", "final", "initial_final"}
 COLORS = ("#3474D4", "#DE6F97", "#E69624", "#2FA17A", "#8B70C9", "#D96745")
 GRID_COLOR = "#DCE6F2"
@@ -37,7 +37,7 @@ BACKGROUND_COLOR = "#FAFCFF"
 FIGURE_SIZE = (10.0, 6.0)
 OUTPUT_DPI = 180
 CANDIDATE_SIZE = 55
-FRONTIER_SIZE = 85
+COST_CURVE_POINT_SIZE = 85
 ROLE_SIZE = 150
 LINE_WIDTH = 3.0
 
@@ -61,8 +61,10 @@ def _parse_arguments() -> argparse.Namespace:
     parser.add_argument("--cost-output", type=Path)
     parser.add_argument("--performance-label", required=True)
     parser.add_argument("--cost-label", default="Candidate cost")
-    parser.add_argument("--iteration-title", default="Performance over iterations")
-    parser.add_argument("--cost-title", default="Performance-cost frontier")
+    parser.add_argument(
+        "--iteration-title", default="Performance over display coordinates"
+    )
+    parser.add_argument("--cost-title", default="Cost-performance tradeoff")
     parser.add_argument("--direction", choices=("higher", "lower"), default="higher")
     parser.add_argument(
         "--cost-scale", choices=("auto", "linear", "log"), default="auto"
@@ -171,12 +173,11 @@ def _dominates(
     )
 
 
-def _select_frontier(
+def _select_non_dominated_envelope(
     candidate_points: list[CandidatePoint], *, direction: str
 ) -> list[CandidatePoint]:
     cost_points = [point for point in candidate_points if point.cost is not None]
-    explicit_frontier = [point for point in cost_points if point.is_frontier]
-    frontier = explicit_frontier or [
+    envelope = [
         candidate_point
         for candidate_point in cost_points
         if not any(
@@ -185,7 +186,19 @@ def _select_frontier(
             if other_point is not candidate_point
         )
     ]
-    return sorted(frontier, key=lambda point: point.cost or 0.0)
+    return sorted(envelope, key=lambda point: point.cost or 0.0)
+
+
+def _select_cost_curve(
+    candidate_points: list[CandidatePoint], *, direction: str
+) -> list[CandidatePoint]:
+    cost_points = [point for point in candidate_points if point.cost is not None]
+    method_frontier = [point for point in candidate_points if point.is_frontier]
+    if method_frontier:
+        if any(point.cost is None for point in method_frontier):
+            raise ValueError("Method frontier member has no aligned candidate cost.")
+        return sorted(method_frontier, key=lambda point: point.cost or 0.0)
+    return _select_non_dominated_envelope(cost_points, direction=direction)
 
 
 def _configure_style() -> None:
@@ -279,7 +292,7 @@ def _render_iteration_chart(
     y_max: float | None,
 ) -> None:
     figure, axes = _create_axes(
-        title=title, x_label="Iteration", y_label=performance_label
+        title=title, x_label="Display position", y_label=performance_label
     )
     for run_index, (run, candidate_points) in enumerate(grouped_points.items()):
         color = COLORS[run_index % len(COLORS)]
@@ -351,21 +364,21 @@ def _render_cost_chart(
             alpha=0.22,
             edgecolor="none",
         )
-        frontier = _select_frontier(cost_points, direction=direction)
-        frontier_costs = [point.cost for point in frontier if point.cost is not None]
-        frontier_values = [point.performance for point in frontier]
+        cost_curve = _select_cost_curve(candidate_points, direction=direction)
+        curve_costs = [point.cost for point in cost_curve if point.cost is not None]
+        curve_values = [point.performance for point in cost_curve]
         axes.step(
-            [*frontier_costs, max(costs)],
-            [*frontier_values, frontier_values[-1]],
+            [*curve_costs, max(costs)],
+            [*curve_values, curve_values[-1]],
             where="post",
             color=color,
             linewidth=LINE_WIDTH,
             label=run,
         )
         axes.scatter(
-            frontier_costs,
-            frontier_values,
-            s=FRONTIER_SIZE,
+            curve_costs,
+            curve_values,
+            s=COST_CURVE_POINT_SIZE,
             color=color,
             edgecolor="white",
             linewidth=1.3,

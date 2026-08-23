@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render one run's candidate proposal chains as a readable stage map."""
+"""Render one run's candidate decision chains as a readable stage map."""
 
 import argparse
 import csv
@@ -45,7 +45,14 @@ STAGES = (
     _Stage("recorded_reason", "Recorded reason", 27.5, 14.0, "#F1ECFF", "#7656B3"),
     _Stage("mechanisms", "Mechanisms", 43.0, 14.0, "#FFF2DE", "#C47A16"),
     _Stage("outcome", "Outcome", 58.5, 12.0, "#E8F6EE", "#33845A"),
-    _Stage("next_response", "Next response", 72.0, 12.5, "#E8F7F8", "#26808A"),
+    _Stage(
+        "next_response",
+        "Next optimizer\nresponse",
+        72.0,
+        12.5,
+        "#E8F7F8",
+        "#26808A",
+    ),
     _Stage(
         "analyst_critique",
         "Analyst critique",
@@ -86,12 +93,16 @@ ROW_BACKGROUND_X_POSITION = 1.0
 ROW_BACKGROUND_WIDTH = 98.0
 ROW_BACKGROUND_HEIGHT = 1.8
 STAGE_TEXT_WRAP_WIDTH = 24
-CANDIDATE_ALIAS_PATTERN = re.compile(r"^c(?P<number>\d+)(?P<suffix>[a-z]*)$")
+STAGE_TEXT_MAX_LINES = 4
+MISSING_STAGE_LABEL = "Not identifiable"
+CANDIDATE_ALIAS_PATTERN = re.compile(
+    r"^(?P<prefix>.*?)(?P<number>\d+)(?P<suffix>[a-z]*)$"
+)
 
 
 def parse_arguments() -> argparse.Namespace:
     """Parse command-line arguments."""
-    parser = argparse.ArgumentParser(description="Render one run's proposal-chain map.")
+    parser = argparse.ArgumentParser(description="Render one run's decision-chain map.")
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--run", default=None)
@@ -99,12 +110,37 @@ def parse_arguments() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def candidate_sort_key(candidate: str) -> tuple[int, int, str, str]:
+def candidate_sort_key(candidate: str) -> tuple[int, str, int, str, str]:
     """Return a natural sort key for concise candidate aliases."""
     match = CANDIDATE_ALIAS_PATTERN.fullmatch(candidate)
     if match is None:
-        return (1, 0, "", candidate)
-    return (0, int(match.group("number")), match.group("suffix"), candidate)
+        return (1, candidate, 0, "", candidate)
+    return (
+        0,
+        match.group("prefix"),
+        int(match.group("number")),
+        match.group("suffix"),
+        candidate,
+    )
+
+
+def format_stage_label(label: str) -> str:
+    """Shorten and wrap display text so it fits inside one stage box."""
+    normalized_label = " ".join(label.split())
+    wrapped_lines = textwrap.wrap(
+        normalized_label,
+        width=STAGE_TEXT_WRAP_WIDTH,
+        break_long_words=True,
+        break_on_hyphens=False,
+    )
+    if len(wrapped_lines) <= STAGE_TEXT_MAX_LINES:
+        return "\n".join(wrapped_lines)
+    final_line = textwrap.shorten(
+        " ".join(wrapped_lines[STAGE_TEXT_MAX_LINES - 1 :]),
+        width=STAGE_TEXT_WRAP_WIDTH,
+        placeholder="...",
+    )
+    return "\n".join([*wrapped_lines[: STAGE_TEXT_MAX_LINES - 1], final_line])
 
 
 def read_rows(input_path: Path, run_alias: str | None) -> tuple[list[CsvRow], str]:
@@ -182,7 +218,7 @@ def add_stage_box(
     axes.text(
         x_position + width / 2,
         y_position,
-        textwrap.fill(label, width=STAGE_TEXT_WRAP_WIDTH),
+        format_stage_label(label),
         ha="center",
         va="center",
         color=BODY_TEXT_COLOR,
@@ -223,10 +259,25 @@ def add_candidate_label(axes: Axes, *, proposal_row: CsvRow, y_position: float) 
     )
 
 
-def add_arrows(axes: Axes, *, y_position: float) -> None:
-    """Connect the five chronological proposer-chain stages."""
+def is_identifiable_stage(label: str) -> bool:
+    """Return whether a stage label represents saved information."""
+    return " ".join(label.split()).casefold() != MISSING_STAGE_LABEL.casefold()
+
+
+def add_arrows(
+    axes: Axes,
+    *,
+    proposal_row: CsvRow,
+    y_position: float,
+) -> None:
+    """Connect adjacent decision stages only when both are identifiable."""
     chronological_stages = STAGES[:5]
     for left_stage, right_stage in zip(chronological_stages, chronological_stages[1:]):
+        if not all(
+            is_identifiable_stage(proposal_row[stage.key])
+            for stage in (left_stage, right_stage)
+        ):
+            continue
         axes.add_patch(
             FancyArrowPatch(
                 (
@@ -243,7 +294,7 @@ def add_arrows(axes: Axes, *, y_position: float) -> None:
 
 
 def add_headers(axes: Axes, *, top_row_y: float) -> None:
-    """Draw stage headers and proposer-versus-analyst role headers."""
+    """Draw stage headers and optimizer-versus-analyst role headers."""
     for stage in STAGES:
         axes.text(
             stage.x_position + stage.width / 2,
@@ -255,8 +306,8 @@ def add_headers(axes: Axes, *, top_row_y: float) -> None:
             fontweight="bold",
         )
     role_headers = (
-        (35.5, "PROPOSER VIEW"),
-        (71.0, "AFTER GENERATION"),
+        (35.5, "GENERATION / UPDATE DECISION"),
+        (71.0, "AFTER DECISION"),
         (92.5, "ANALYST VIEW"),
     )
     for x_position, title in role_headers:
@@ -300,7 +351,7 @@ def add_legend(axes: Axes) -> None:
     axes.text(
         FOOTER_NOTE_X_POSITION,
         0.55,
-        "Short labels only; see the report for complete chains.",
+        "Missing stages break arrows; see the report for complete chains.",
         ha="right",
         fontsize=12.5,
         color="#7A8495",
@@ -337,7 +388,7 @@ def render_page(
     axes.text(
         TITLE_X_POSITION,
         figure_height - 0.35,
-        "Proposal Chain Map",
+        "Search Decision Chain Map",
         ha="left",
         va="top",
         fontsize=34,
@@ -392,7 +443,11 @@ def render_page(
             proposal_row=proposal_row,
             y_position=y_position,
         )
-        add_arrows(axes=axes, y_position=y_position)
+        add_arrows(
+            axes=axes,
+            proposal_row=proposal_row,
+            y_position=y_position,
+        )
         for stage in STAGES:
             add_stage_box(
                 axes=axes,

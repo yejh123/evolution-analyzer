@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "Evolution Analyzer Candidate Proposal Record",
-  "description": "One candidate-specific proposal chain from pre-generation evidence through the next proposer response.",
+  "title": "Evolution Analyzer Search Decision Record",
+  "description": "One candidate-specific chain for a generation or update decision made by an agent, mutation operator, search algorithm, or human process.",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -32,7 +32,7 @@
       "minLength": 1
     },
     "source_candidates": {
-      "description": "Historical candidates whose code, outcome, or mechanism materially informed this proposal. Candidates that were merely visible or opened are excluded.",
+      "description": "Historical candidates whose state, outcome, or mechanism materially informed this generation or update decision. Candidates that were merely visible or opened are excluded.",
       "type": "array",
       "uniqueItems": true,
       "items": {
@@ -63,6 +63,7 @@
           "$ref": "#/$defs/assertion_list"
         },
         "response": {
+          "description": "The next explicit optimizer response to the candidate, its mechanism, or its outcome, recorded at the scope established by the evidence.",
           "$ref": "#/$defs/assertion_list"
         }
       }
