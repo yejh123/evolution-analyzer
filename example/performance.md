@@ -8,11 +8,9 @@
 
 问题是搜索是否改善 optimizer 可见的 Dev 表现或其对齐成本，以及唯一 selected output 有何外部 Test 结果。报告量化性能、选择和成本，不分析 lineage、proposal reasoning 或机制因果。
 
-### 1.2 TL;DR
+### 1.2 Evidence boundary
 
-这次搜索没有提高 Dev `avg_perf`：10 个有效 state 都是 7.32%。唯一 selected output `candidate_0004` 把对齐 Dev 成本从 baseline 的 0.145 降至 0.129 mUSD/查询，下降 10.55%；其外部 Test `avg_perf` 为 29.63%，但 baseline 没有 Test 记录，所以不能声称准确率提升。
-
-最终 6 个 method-frontier 成员具有相同 Dev performance 和 cost。单个 seed、一个无效 state、Dev 并列和缺失 Test baseline 是主要证据边界。
+Dev `avg_perf`、Dev cost 和返回候选 Test `avg_perf` 属于三个不同评估边界。10 个可用候选具有可比较的 Dev 指标，baseline 没有 Test 记录，因此不能计算 held-out 提升，也不能用最终 Test 追认搜索阶段的候选选择。单个 seed、一个无效 state 和 Dev 并列进一步限制结论。
 
 ## 2. Key concepts
 
@@ -24,7 +22,15 @@ CSV 的唯一可比优化指标是 41 个 Dev 任务上的 `avg_perf` 百分比�
 
 证据：`ROOT/evolution/evaluations.jsonl#line=1-11`；`ROOT/config.json#/objectives`；`ROOT/summary.json#/dev_frontier`；`ROOT/evolution/final-test/evaluations.jsonl#line=1-6`。
 
-## 3. 实验设置
+## 3. Main conclusions
+
+**搜索没有提升优化指标。** 10 个可用候选的 Dev `avg_perf` 均为 7.32%，因此没有证据表明任何新机制改善了开发集表现。
+
+**唯一可见改进发生在成本轴。** 最终返回的 `candidate_0004` 将 Dev 成本从 baseline 的 0.145 降至 0.129 mUSD/查询，下降 10.55%。
+
+**现有聚合指标不足以解释最终选择。** 6 个 method-frontier 成员具有相同 Dev performance 和 cost；最终候选 Test `avg_perf` 为 29.63%，但缺少 baseline Test，不能据此推断泛化提升。
+
+## 4. 实验设置
 
 - 任务是 xRouteBench/video，候选是可在 160 个 Train 查询上拟合的完整路由插件；Dev 有 41 个任务，Test 有 27 个任务。
 - proposer 是使用 `gpt-5.6-luna` 的 Codex coding agent；搜索最多 10 次 proposal，最终以 `max_iterations` 完成，未设置可靠的 optimizer 美元上限，且 coding-agent cost 为 `null`，不能把 optimizer spend 当作候选成本。
@@ -33,9 +39,9 @@ CSV 的唯一可比优化指标是 41 个 Dev 任务上的 `avg_perf` 百分比�
 
 证据：`ROOT/config.json`；`ROOT/evolution/evaluations.jsonl#line=2`；`ROOT/summary.json#/optimizer`；`ROOT/summary.json#/best_candidate_id`。
 
-## 4. 实验结果
+## 5. 实验结果
 
-### 4.1 主结果
+### 5.1 主结果
 
 | Search unit | Selected output | Dev 主指标 | 对齐 Dev 成本 | Search status |
 |---|---|---:|---:|---|
@@ -45,7 +51,7 @@ CSV 的唯一可比优化指标是 41 个 Dev 任务上的 `avg_perf` 百分比�
 
 证据：`ROOT/evolution/evaluations.jsonl#line=5`；`ROOT/evolution/final-test/evaluations.jsonl#line=1`；`ROOT/summary.json#/best_candidate_sha256`。
 
-### 4.2 State 指标与有效性
+### 5.2 State 指标与有效性
 
 共恢复 11 个候选 state，其中 baseline 加 9 个 proposal candidates 为 `valid`，`candidate_0001` 为 `invalid` 且指标为空。10 个有效 state 的 Dev `avg_perf` 全部为 7.3170731707%，Dev 成本范围为 0.1293817073 到 0.2978207317 mUSD/查询，中位数为 0.1293817073。
 
@@ -55,24 +61,20 @@ Test 是另一套 assessment protocol，仅覆盖 6 个冻结 frontier members�
 
 证据：`ROOT/evolution/evaluations.jsonl#line=1-11`；`ROOT/summary.json#/dev_frontier`；`ROOT/evolution/final-test/evaluations.jsonl#line=1-6`。完整清单见 [`performance-points.csv`](assets/performance-points.csv)。
 
-## 5. 实验分析
+## 6. 实验分析
 
-### 5.1 总体结论
-
-唯一得到支持的改进是同一 Dev 指标下的成本下降。selected output 相比 baseline 的 Dev `avg_perf` 不变，对齐 Dev 成本下降 0.0153 mUSD/查询；一个运行中的并列结果不能证明路由机制提高准确率或能泛化到新样本。
-
-### 5.2 Performance over display coordinates
+### 6.1 Performance over display coordinates
 
 ![Performance over display coordinates](assets/performance-by-iteration.png)
 
 淡色点表示 10 个有效 observations，阶梯线表示截至各显示坐标的最佳 Dev `avg_perf`，空心圆表示 initial，菱形表示唯一 selected output。所有点均为 7.32%；无效的显示坐标 1 保留在 CSV，但不进入图，整数横坐标不表达 lineage。
 
-### 5.3 Cost-performance tradeoff
+### 6.2 Cost-performance tradeoff
 
 ![Cost-performance tradeoff](assets/performance-vs-cost.png)
 
 横轴是线性 mUSD/查询，所有 10 个有效 state 都有对齐 Dev 成本。实心点是运行明确记录的 method-frontier 坐标，粗线由这些点生成并延伸到最高观测成本；6 个 frontier members 坐标完全重合，图像重合不减少 CSV 中的成员数，空心圆和菱形分别标记 baseline 与 selected output。
 
-## 6. 局限
+## 7. 局限
 
 只有一个 seed，Dev 只有 41 个任务且有效 state 的主指标全部并列，因此无法估计跨 seed 稳定性或分辨细小 performance 差异。Test 缺少 baseline 且只评估 Dev frontier，外部绝对结果不能转换为演化增益；本分析也不从候选代码差异推断因果机制。

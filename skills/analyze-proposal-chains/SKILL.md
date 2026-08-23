@@ -45,7 +45,7 @@ run,candidate,iteration,evidence,recorded_reason,mechanisms,outcome,next_respons
 
 Keep every candidate in records, CSV, maps, and run tables. Reuse inspection's candidate display coordinate, even across resumes or repeated assessments. Use concise English map text and stable aliases. For long or low-observability runs, explain shared gaps once and add detailed cards only for the smallest set that establishes distinct reasoning patterns, feedback closures, strategy changes, consequential failures, selection decisions, or unusually informative outcomes.
 
-Keep `Overview` and `Key concepts` in English and use the requested language elsewhere. Use conclusion-first analysis, separate optimizer claims from analyst judgment, and avoid repeated card scaffolding. Each selected card has one process paragraph, five concise stage bullets, and one critique paragraph.
+Preserve the report's opening order: `Overview`, `Key concepts`, then Section 3 `Overall analysis`. Keep those headings in English and use the requested language elsewhere. Use conclusion-first analysis, separate optimizer claims from analyst judgment, and avoid repeated card scaffolding. Each selected card has one process paragraph, five concise stage bullets, and one critique paragraph.
 
 ```bash
 python scripts/plot_proposal_chains.py --input <output>/assets/proposal-chains.csv --run <run-alias> --output <output>/assets/proposal-chain-map-<run-alias>.png --subtitle "<method> | <task> | <run alias>"

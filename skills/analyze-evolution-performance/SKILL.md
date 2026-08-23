@@ -32,7 +32,7 @@ Each row is one assessment of the chosen comparable measure. Preserve repeated a
 
 ## Report and plots
 
-Follow [performance-report.md](../../templates/performance-report.md) and make it understandable without `inspection.md`. Keep `Overview` and `Key concepts` in English and use the requested language elsewhere. Define concepts before results, report exact selected-output cardinality, and use conclusion-first prose only across comparable evidence. Treat repeated identical-state variation as assessment variation, not evolution.
+Follow [performance-report.md](../../templates/performance-report.md) and make it understandable without `inspection.md`. Preserve its opening order: `Overview`, `Key concepts`, then Section 3 `Main conclusions`. Keep those headings in English and use the requested language elsewhere. Define concepts before conclusions, report exact selected-output cardinality, and use conclusion-first prose only across comparable evidence. Treat repeated identical-state variation as assessment variation, not evolution.
 
 Use a recorded method frontier when available. Otherwise label a derived cost curve a **non-dominated envelope**. Plot only search units with aligned cost and name omitted units in the report.
 

@@ -2,11 +2,13 @@
 
 ## 1. Overview
 
-### 1.1 Experiment and boundary
+### 1.1 Method and analysis unit
 
-Open with a plain-language definition of this run's meta-optimization loop, then explain the downstream task, evolving artifact, meta-optimizer, finest recoverable version or state, causally connected search units, included artifacts, and report boundary.
+Open with a plain-language description of the downstream task, what evolves, how the optimizer changes it, and what one causally connected search unit means in this run. Name the finest recoverable version or state and the selected-output boundary before discussing files.
 
 ### 1.2 Scope and path conventions
+
+State which runs, artifacts, and code are included, what inspection will and will not conclude, and why the chosen aliases are sufficient for the rest of the report.
 
 - `ROOT`: `<full input path>`.
 - `<search-unit aliases>`: <define only when needed>.

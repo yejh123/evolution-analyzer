@@ -1,10 +1,16 @@
 # <Method> on <task>: <candidate-lineage title in the requested language>
 
-Write all prose and headings in the requested language. Keep schema enum values, literal IDs, and defined technical labels unchanged.
+Keep the contract headings `Overview`, `Key concepts`, `Overall analysis`, `Lineage analysis`, and `Interpretation boundary` in English. Use the requested language for prose and evidence-driven subheadings. Keep schema enum values, literal IDs, and defined technical labels unchanged.
 
 ## 1. Overview
 
-Explain the task, shared-state run boundaries, candidate and selected-output domains established by inspection, included versions, source alias, and evidence availability. Identify any control-only state excluded from the node inventory and whether its changes provide influence evidence.
+### 1.1 Scope and topology
+
+Explain the task, what a node represents, shared-state run boundaries, candidate and selected-output domains established by inspection, included versions, source alias, and graph boundary. Identify control-only state excluded from the node inventory.
+
+### 1.2 Provenance coverage
+
+State how many versions and direct relations are recoverable per run, which evidence carriers support them, and why unresolved roots remain unresolved. Mention excluded control-state influence only when it changes the topology interpretation. Defer topology conclusions until Section 3.
 
 ## 2. Key concepts
 

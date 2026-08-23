@@ -45,7 +45,7 @@ Every unique source-target-relation edge must map to one JSONL record and exact 
 
 ## Report, graph, and validation
 
-Keep `Overview` and `Key concepts` in English and use the requested language elsewhere. State cross-unit conclusions before per-unit details, distinguish chronology from ancestry, and index every exact version once with parents or unresolved-root status, assessment, role, frontier, metric, and graph page. Expand only consequential branches, migrations, repairs, selections, and evidence limits.
+Preserve the report's opening order: `Overview`, `Key concepts`, then Section 3 `Overall analysis`. Keep those headings in English and use the requested language elsewhere. State cross-unit conclusions before per-unit details, distinguish chronology from ancestry, and index every exact version once with parents or unresolved-root status, assessment, role, frontier, metric, and graph page. Expand only consequential branches, migrations, repairs, selections, and evidence limits.
 
 ```bash
 python scripts/plot_lineage.py --nodes <nodes.csv> --edges <edges.csv> --output <lineage.png> --subtitle "<run alias> | <method and task>" --metric-label "<metric name>"

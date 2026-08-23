@@ -9,7 +9,7 @@ description: Inspect unfamiliar meta-optimization artifacts, recover their local
 
 Inspect an unfamiliar source path and write `<output>/inspection.md` without modifying the source. Explain what evolved, how search state changed, how versions were assessed, and what was selected. Stop before performance comparison, lineage classification, or proposal reasoning.
 
-Keep the top-level headings `Overview` and `Key concepts` in English for cross-report consistency. Use the requested language elsewhere, while preserving literal identifiers, schema values, and technical labels when translation would reduce traceability.
+Open with the top-level headings `Overview` and `Key concepts` in that order and keep them in English for cross-report consistency. Use the requested language elsewhere, while preserving literal identifiers, schema values, and technical labels when translation would reduce traceability.
 
 ## Analysis model
 
