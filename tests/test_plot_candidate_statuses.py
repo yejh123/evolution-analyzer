@@ -80,12 +80,13 @@ class CandidateStatusPlotTest(unittest.TestCase):
 
         self.assertEqual(len(candidate_points), 1)
 
-    def test_lineage_reader_accepts_unevaluated_node(self) -> None:
-        """An unevaluated candidate must remain a node without a primary metric."""
+    def test_lineage_reader_accepts_orthogonal_candidate_states(self) -> None:
+        """Assessment, selection, and frontier states must combine independently."""
         with TemporaryDirectory() as temporary_directory:
             directory_path = Path(temporary_directory)
             nodes_path = directory_path / "lineage-nodes.csv"
             edges_path = directory_path / "lineage-edges.csv"
+            output_path = directory_path / "lineage.png"
             with nodes_path.open("w", encoding="utf-8", newline="") as nodes_file:
                 writer = csv.DictWriter(
                     nodes_file, fieldnames=LINEAGE_MODULE.NODE_COLUMNS
@@ -96,18 +97,46 @@ class CandidateStatusPlotTest(unittest.TestCase):
                         {
                             "run": "seed0",
                             "candidate": "c0",
+                            "display_alias": "initial",
                             "iteration": "0",
-                            "status": "seed",
+                            "assessment_status": "valid",
+                            "role": "initial_final",
+                            "frontier": "false",
                             "label": "Initial",
                             "primary_metric": "50",
                         },
                         {
                             "run": "seed0",
                             "candidate": "c1",
+                            "display_alias": "c1",
                             "iteration": "1",
-                            "status": "unevaluated",
+                            "assessment_status": "unevaluated",
+                            "role": "candidate",
+                            "frontier": "false",
                             "label": "Materialized only",
                             "primary_metric": "",
+                        },
+                        {
+                            "run": "seed0",
+                            "candidate": "selected-frontier",
+                            "display_alias": "sf",
+                            "iteration": "2",
+                            "assessment_status": "valid",
+                            "role": "final",
+                            "frontier": "true",
+                            "label": "Selected frontier",
+                            "primary_metric": "55",
+                        },
+                        {
+                            "run": "seed0",
+                            "candidate": "selected-partial",
+                            "display_alias": "sp",
+                            "iteration": "3",
+                            "assessment_status": "partial",
+                            "role": "final",
+                            "frontier": "false",
+                            "label": "Selected partial assessment",
+                            "primary_metric": "52",
                         },
                     ]
                 )
@@ -117,9 +146,30 @@ class CandidateStatusPlotTest(unittest.TestCase):
                 )
                 writer.writeheader()
 
-            nodes, _, _ = LINEAGE_MODULE._load_graph(nodes_path, edges_path)
+            nodes, edges, _ = LINEAGE_MODULE._load_graph(nodes_path, edges_path)
+            output_paths = LINEAGE_MODULE._render_graph(
+                nodes=nodes,
+                edges=edges,
+                output_path=output_path,
+                subtitle="Orthogonal states",
+                metric_label="Score",
+                metric_suffix="",
+                max_nodes_per_page=LINEAGE_MODULE.DEFAULT_MAX_NODES_PER_PAGE,
+                max_iteration_span=LINEAGE_MODULE.DEFAULT_MAX_ITERATION_SPAN,
+            )
 
-        self.assertEqual([node["candidate"] for node in nodes], ["c0", "c1"])
+            self.assertEqual(
+                [node["candidate"] for node in nodes],
+                ["c0", "c1", "selected-frontier", "selected-partial"],
+            )
+            self.assertEqual(
+                [node["role"] for node in nodes].count("final"),
+                2,
+            )
+            self.assertEqual(nodes[2]["frontier"], "true")
+            self.assertEqual(nodes[3]["assessment_status"], "partial")
+            self.assertEqual(output_paths, [output_path])
+            self.assertTrue(output_path.is_file())
 
 
 if __name__ == "__main__":

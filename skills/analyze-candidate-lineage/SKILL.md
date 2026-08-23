@@ -42,19 +42,31 @@ Use `high` confidence for an unambiguous named source or origin event. Use `medi
 
 ## Machine inventory
 
-Include every recoverable version from candidate artifacts, events, populations, archives, migrations, and checkpoints, whether evaluated, invalid, partial, unevaluated, duplicated in content, or later discarded. Collapse only repeated observations of the same exact local identity.
+Inventory every recoverable version in the candidate and selected-output domains established by `inspection.md`, whether evaluated, invalid, partial, unevaluated, duplicated in content, or later discarded. Candidate artifacts, events, populations, archives, migrations, and checkpoints can establish those versions. Collapse only repeated observations of the same exact local identity.
+
+Do not turn control-only state into lineage nodes unless the method also treats that state as a candidate or selected output, or the user explicitly requests it. Control-state changes can still be evidence for a direct influence edge between candidate versions.
 
 An exact parent ID recovered only from a child or migration event still receives a node; mark unavailable attributes as unknown rather than replacing the ID or dropping the relation.
 
-Use a run-local non-negative integer for `iteration`; it may represent an iteration, generation, batch, checkpoint order, or recovered event order, but define that mapping in the report. Preserve distinct versions with identical content and never describe their metric variation as an implementation improvement.
+Use a run-local non-negative integer for `iteration`; it may represent an iteration, generation, batch, checkpoint order, or recovered event order, but define that display-coordinate mapping in the report. Preserve distinct versions with identical content and never describe their metric variation as an implementation improvement.
 
 Node CSV header:
 
 ```text
-run,candidate,iteration,status,label,primary_metric
+run,candidate,display_alias,iteration,assessment_status,role,frontier,label,primary_metric
 ```
 
-Use `seed`, `unevaluated`, `invalid`, `partial`, `evaluated`, `frontier`, or `final`. `primary_metric` is a finite number in the metric's native scale or empty; define its name, direction, and scale in the report. The plotter also reads the legacy `dev_performance_pct` header.
+Keep the exact run-local version ID in `candidate`. Give every node a non-empty, run-unique `display_alias`; the plot uses this alias while edges and the candidate index retain exact IDs.
+
+Keep assessment, selection role, and frontier membership orthogonal:
+
+- `assessment_status` is `valid`, `partial`, `invalid`, or `unevaluated`;
+- `role` is `candidate`, `initial`, `final`, or `initial_final`, where `final` means selected output and zero, one, or multiple selected outputs are allowed;
+- `frontier` is `true` or `false`, independently of assessment and role.
+
+`primary_metric` is a finite number in the metric's native scale or empty. It is the report-defined display summary for that candidate, not a replacement for assessment observations in the performance CSV. Define its name, direction, scale, and summary rule in the report. If a candidate has repeated assessments, state whether the display uses the latest valid value, mean, median, or another evidence-supported summary while retaining every observation in the performance CSV.
+
+The plotter reads two legacy six-column headers for existing reports: the generic `primary_metric` form and the `dev_performance_pct` form. Their combined `status` deterministically normalizes as follows: `seed` to `valid,initial,false`; `unevaluated` to `unevaluated,candidate,false`; `invalid` to `invalid,candidate,false`; `partial` to `partial,candidate,false`; `evaluated` to `valid,candidate,false`; `frontier` to `valid,candidate,true`; and `final` to `valid,final,false`. Legacy `display_alias` defaults to the exact candidate ID. Do not emit either legacy form for new reports because they cannot express combined roles and states.
 
 Edge CSV header:
 
@@ -66,9 +78,9 @@ Every edge maps to one JSONL record, every endpoint exists in that run's node CS
 
 ## Report and graphs
 
-Keep the report self-contained and use the template's five sections. State the cross-run conclusions before run details, keep chronology distinct from ancestry, and compare runs only when shared evidence supports the comparison.
+Keep the report self-contained and use the template's five sections. Write prose and headings in the user's requested language, but preserve schema enum values, literal IDs, and defined technical labels. State the cross-run conclusions before run details, keep chronology distinct from ancestry, and compare runs only when shared evidence supports the comparison.
 
-For each run, embed every graph page and add a concise candidate index grouped by a useful causal unit such as phase, generation, batch, island, checkpoint, or branch. List every exact version ID once in the index with its exact implementation parent IDs or unresolved-root state, status, primary metric, and graph page. Expand prose only for consequential branches, migrations, repairs, selections, and evidence limits.
+For each run, embed every graph page and add a concise candidate index grouped by a useful causal unit such as phase, generation, batch, island, checkpoint, or branch. List every exact version ID once in the index with its exact implementation parent IDs or unresolved-root state, assessment status, role, frontier membership, primary metric, and graph page. Expand prose only for consequential branches, migrations, repairs, selections, and evidence limits.
 
 Render each run with:
 
@@ -76,7 +88,7 @@ Render each run with:
 python scripts/plot_lineage.py --nodes <nodes.csv> --edges <edges.csv> --output <lineage.png> --subtitle "<run alias> | <method and task>" --metric-label "<metric name>"
 ```
 
-The script paginates by candidate count and iteration span. Incoming sources from earlier pages repeat as labeled context nodes on the target page, while each version has one primary page. Keep the generated defaults unless inspection shows a page is still crowded; then lower `--max-nodes-per-page` or `--max-iteration-span`.
+The script paginates by candidate count and iteration span. An incoming source whose primary node is on any other page repeats as a labeled context node on the target page with its exact source page and original display coordinate; do not call it a prior-page source because it can come from a later page. Each version has one primary page. Keep the generated defaults unless inspection shows a page is still crowded; then lower `--max-nodes-per-page` or `--max-iteration-span`.
 
 ## Validation
 

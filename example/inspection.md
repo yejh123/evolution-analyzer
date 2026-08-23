@@ -1,129 +1,100 @@
-# GPQA medium 的 Sol Meta-Harness 运行检查
+# Meta-Harness 在 xRouteBench/video 上的路由运行检查
 
 ## 1. 概览
 
-### 1.1 实验对象
+### 1.1 实验与边界
 
-GPQA-Diamond 是一个高难度科学四选一问答数据集。本实验不修改底层模型，而是使用 `gpt-5.6-sol` 改写一个任务执行器，也就是 worker 的代码和 prompts；worker 内部固定调用 `openai/gpt-5.6-luna` 回答问题。
+本运行用 Meta-Harness 改写一个路由插件，使它为 xRouteBench/video 的问题选择 worker model；演化对象是包含 `router.py`、`trainer.py`、`config.yaml` 和 `__init__.py` 的完整候选快照。
+运行从随机路由 `baseline` 出发，按 10 个 proposal sessions 生成 `candidate_0001` 至 `candidate_0010`。这些 session 读取并更新同一份持久化候选、评估、memory 和 frontier 状态，因此共同构成一个 causal search unit，本文称为 `router-video-seed0`。
 
-可以把 Meta-Harness 理解为一个自动改进程序的外层循环：Sol 阅读旧 worker、分数和失败轨迹，编写新版本，MA-bench 再统一评估这些版本并保留更好的候选。本实验的 `medium` 表示初始 worker `gpqa_self_refine` 会先回答，再进行一次自我批评和修订，不表示搜索预算处于中等水平。
-
-本报告检查优化随机种子（seed）0、1、2。每个 seed 是一个实验单元，可以跨越多个失败或恢复的运行片段。这里只解释实验设置、方法流程和 artifacts，不分析性能、候选谱系或具体改进内容。
+本报告只恢复版本、搜索、评估和选择语义，不比较数值表现，不分析候选谱系，也不重建 proposal reasoning。
 
 ### 1.2 路径约定
 
-- `ROOT`：`exps/ma-bench/extracted/mh/sol/full/gpqa/medium/mh`。
-- `sN`：`ROOT/seedN/run`，例如 `s0/summary.json` 表示 seed 0 的 summary。
-- `CODE`：当前 `MA-bench` checkout；它只用于辅助解释归档 artifacts。
-- JSON 使用 `#/field` 定位，JSONL 使用 `#seq=N` 定位，其他路径均相对 `sN`。
-
-分析日期为 2026-08-21，analyzer revision 为 `2c0dc5778744d3bc3d3c5e2854eebd788d242439`。
+- `ROOT`：`../exps/router-harness-opt-meta-harness-pareto-fit-basic-gpt56luna-seed0-202608200334`。
+- `CODE`：`../efficient-harness-discovery`，只用于解释名义控制流。
+- JSON 使用 `#/field`，JSONL 使用 `#line=N`，代码使用 `:line`。
 
 ## 2. 关键概念
 
-### 2.1 谁在做什么
+### 2.1 版本身份与搜索单元
 
-- `worker` 是实际解题的任务执行器，包含可修改的代码和 prompts。
-- `proposer` 是负责改写 worker 的 Sol coding agent，它生成候选，但不决定正式评估结果。
-- `candidate name` 是便于人阅读的候选标签；`candidate digest` 是根据目录内容计算的哈希，相当于该版本的唯一指纹。
-- `history` 是 proposer 的搜索档案，保存旧候选、训练反馈和当前保留结果。
-- `frontier` 是性能和推理成本之间尚未被其他候选全面超越的版本集合。
+- 候选域包含 `baseline` 和 10 个 `candidate_000N` 快照，共 11 个 state；它们全部进入后续候选清单，包括评估失败但已持久化的 `candidate_0001`。
+- `candidate_id` 是运行内别名，`workspace_sha256` 是最强的已记录内容身份；11 个 state 均有不同哈希，未发现身份冲突。
+- optimizer-control 域包含 `evaluations.jsonl`、`memory/`、`usage.json`、session status 和逐轮 `dev_frontier`；这些状态控制下一轮搜索，但不是候选输出，因此不进入性能 CSV。
+- 方法的最终 frontier 是 Dev 两目标下明确记录的保留集合；selected output 则是 `summary.json` 唯一指定的 `best_candidate_id`，两者不能混称。
 
-### 2.2 如何记录一次搜索
+证据：`ROOT/evolution/evaluations.jsonl#line=1-11`；`ROOT/summary.json#/dev_frontier`；`ROOT/summary.json#/best_candidate_id`。
 
-- `实验单元` 是一个 optimization seed 的完整搜索，可以经历多次中断和恢复。
-- `运行片段` 是一次方法进程启动及其事件流（event stream）；一个实验单元可能包含多个片段。
-- `iteration` 是一次“生成候选、评估候选、更新状态”的搜索轮次。
-- `checkpoint` 记录 optimizer 下次从哪里继续，不代表此前每轮都成功。
-- `stamp` 标记一个可供事后测试的 worker snapshot，与恢复 optimizer 的 checkpoint 作用不同。
+### 2.2 顺序与生命周期
 
-这些定义来自 `s0/workspace/BRIEF.json`、`s0/workspace/history/`、`s0/workspace/RESUME.json` 和统一事件流。
+原生顺序是先评估 `baseline`，再执行 iteration 1 到 10。下游显示坐标定义为 `baseline=0`、`candidate_000N=N`；坐标只保留 proposal 顺序，不表示候选间因果关系、影响强度或等距时间。
+
+每个候选从同一不可变快照依次执行一次聚合 Train lifecycle 和一次聚合 Dev lifecycle；Train 失败即停止该候选的评估。产物未记录 resume 或 checkpoint，搜索在第 10 次尝试后以 `max_iterations` 收尾。
+
+证据：`CODE/experiments/router_harness_opt/evolution.py:198-216,293-338`；`ROOT/summary.json#/optimizer/stop_reason`。
 
 ## 3. 实验设置
 
-### 3.1 任务执行器与数据集
+### 3.1 任务与可编辑边界
 
-- 数据集是 `gpqa-diamond--gpqa_self_refine`，使用统一的 `qa` harness；归档 split 为 train 65、dev 67、test 66。
-- 初始 worker 对每道题依次生成初答、批评初答、给出修订答案并抽取选项，三个 seed 从相同内容开始。
-- Train 向 optimizer 暴露逐题答案、判定、反馈和 traces，供它分析失败原因；dev 只返回选择候选所需的分数；test 在搜索结束前完全不可见。
+xRouteBench/video 要求路由器依据视频问题选择一个 worker model。候选可训练完整插件，允许在 160 个 Train 查询上拟合；协议禁止 query embeddings 和 route-time LLM，Dev 有 41 个任务，Test 有 27 个任务。
 
-证据：`s0/workspace/BRIEF.json`、`s0/workspace/versions/876331574edc5d9f/run.py`、`s0/trace/events-856231-run.jsonl#seq=0-1`。
+证据：`ROOT/config.json#/capabilities`；`ROOT/evolution/dataset/manifest.json`；`ROOT/evaluations/001-dev-997df773ec00/protocol.json`；`ROOT/evaluations/021-test-d4fd9337330e/summary.json#/metrics/task_count`。
 
-### 3.2 优化方法与模型
+### 3.2 搜索配置
 
-- 方法入口是 `mab2.methods.meta_harness --iters 18 --per-iter 2 --select dev`。
-- 候选生成模型是 `gpt-5.6-sol`，worker 执行模型是 `openai/gpt-5.6-luna`，优化随机种子为 0、1、2。
-- seed0 的归档 revision 是 `7a0f2e50...1598`，seed1、2 是 `8e4d6830...660` 且工作区状态为 dirty。
-- seed0 和 seed1 的并发度为 6，seed2 为 2；不同 seed 的 revision 和并发度并不完全一致，因此不能把运行差异直接解释成 seed 本身造成的影响。
+方法为 `meta_harness`，proposer 是使用 `gpt-5.6-luna`、`reasoning_effort=max` 的 Codex coding agent，optimizer seed 和 candidate seed 都是 0。配置最多 10 次迭代，session timeout 为 3600 秒，候选 lifecycle timeout 为 900 秒，未设置可靠的 optimizer 美元上限。
+每轮 proposer 可见既有候选、Train 逐题 traces、Train 与 Dev 聚合评估、memory 和当前 frontier；其产物是一个新候选快照及报告。`usage.json` 属于 control state，且本运行的 coding-agent 美元成本为 `null`。
 
-证据：各 `summary.json#/method_argv` 与 `#/provenance`。
+证据：`ROOT/config.json#/optimizer`；`ROOT/config.json#/runtime`；`ROOT/evolution/usage.json`；`CODE/experiments/router_harness_opt/evolution.py:231-258,535-550`。
 
-### 3.3 搜索与评估协议
+### 3.3 评估与选择协议
 
-- 每次启动声明 `max_usd=150.0`，最多运行 18 个 iterations，每轮最多评估 2 个候选，不启用连续无改进早停。
-- 候选先在 1 道 train 题上检查能否正常运行，再评估完整 train，最后在完整 dev 上重复运行 3 次以降低随机波动。
-- 方法同时考虑 dev 正确率和每道题消耗的 context tokens，并维护二者之间的 Pareto frontier；其中 dev 正确率最高的候选会成为当前提交版本 `agent/`。
-- 方法退出后，MA-bench 自动保存 `agent/`，并在 optimizer 不可见的 66 道 test 题上重复运行 3 次。
+优化主指标是 41 个 Dev 任务上的 `avg_perf`，越高越好；第二目标是同一 Dev lifecycle 的 `avg_cost_usd`，越低越好。每个有效 state 只有一次聚合 Dev observation，没有重复评估证据。
+有效边界要求 Train 和 Dev 都返回全部配置目标。Train 结果及 traces 对 optimizer 可见并用于后续 proposal，但 Train 指标不是 Dev 主指标；`candidate_0001` 在 Train 初始化时显式失败，因此没有 Dev observation。
 
-证据：`s0/trace/events-856231-run.jsonl#seq=1-3,2698,2959,3764,60157,62144`。
+方法在 Dev `avg_perf` 和 `avg_cost_usd` 上维护 frontier，最终明确保留 6 个 state。冻结 frontier 后，方法对 6 个成员执行 Test；Test 对搜索不可见且不参与选择，随后仅按第一项 Dev 目标和 candidate ID 打破并列，唯一 selected output 是 `candidate_0004`。
+
+证据：`ROOT/config.json#/objectives`；`ROOT/evolution/evaluations.jsonl#line=2`；`ROOT/summary.json#/dev_frontier`；`CODE/experiments/router_harness_opt/evolution.py:327-345,631-718`。
 
 ## 4. 方法执行
 
-### 4.1 正常流程
+### 4.1 名义流程
 
-1. **初始化或恢复。** MA-bench 从 seed source 创建当前 worker 目录 `workspace/agent/`，并写入运行说明 `BRIEF.json` 和初始版本 `versions/<digest>/`；恢复时则读取 `RESUME.json` 与既有 `history/`。
-2. **建立初始历史。** 方法先评估 seed worker，再把它的源码、train traces、分数和 frontier 写入 `history/`，使首轮 proposer 能看到一个完整基线。
-3. **生成候选。** Proposer 阅读 `history/{candidates,traces,scores.jsonl,frontier.json}`，把新 worker 写入 `candidates/<name>/`，并通过 `proposals.json` 告诉外层方法应该评估哪些目录。
-4. **检查候选能否运行。** MA-bench 先用 1 道 train 题执行候选；结果进入 `logs/` 和 event stream，有效性判断保留在方法内存中，通过者才进入完整评估。
-5. **收集详细训练反馈。** MA-bench 在 65 道 train 题上执行候选，将逐题结果写入 `logs/`，并把原始轨迹保存到 `versions/<digest>/traces/` 和 `history/traces/<name>/`，供以后分析失败原因。
-6. **选择候选并保存搜索状态。** MA-bench 返回 67 道 dev 题的重复评估分数；方法更新 `scores.jsonl` 和 `frontier.json`，在出现更高 dev 分数时替换 `agent/`，再用 `RESUME.json` 记录恢复位置。
-7. **提交并进行密封测试。** 方法退出后，MA-bench 保存当前 `agent/`，执行 optimizer 无法看到的 test 评估，并把最终 worker digest、结束原因和费用写入 `summary.json`。
+1. 控制器读取不可变的 Train、Dev、Test 请求，验证 seed candidate，并创建持久化控制状态。
+2. 控制器评估并发布 `baseline`，其快照、Train traces、Dev 聚合指标和当前 frontier 成为下一轮输入。
+3. 每轮 proposer 读取既有候选与 control state，在临时目录中产出报告和新候选，控制器先持久化 session 用量与状态。
+4. 通过接纳检查的候选先跑 Train，再跑 Dev；失败 state 仍保存快照和错误，有效 state 才加入评估映射并更新方法 frontier。
+5. 完成第 10 次 proposal 后，控制器冻结最终 frontier，在 Test 上评估全部 6 个成员，再以 Dev 主目标确定一个 selected output。
 
-代表性事件序列位于 `s0/trace/events-856231-run.jsonl#seq=0-1,2665-2670,2698,2959,3764-3767,60157,62144`。当前 `CODE/src/mab2/methods/mh_paper.py` 与 `CODE/src/mab2/run/driver.py` 只用于核对仍能与这些事件对应的控制流。
+证据：`CODE/experiments/router_harness_opt/evolution.py:184-213,228-338`。
 
-### 4.2 实际运行状态
+### 4.2 实际搜索状态
 
-| Seed | 运行片段 | 最大尝试轮次 | 最新恢复点 | 提议失败 | 最终片段 |
-|---|---:|---:|---:|---:|---|
-| 0 | 1 | 18 | 16 | 5 | completed |
-| 1 | 3 | 18 | 18 | 5 | completed |
-| 2 | 3 | 18 | 18 | 6 | completed |
+| Search unit | 恢复 states | Dev assessments | Selected outputs | Search status |
+|---|---:|---:|---:|---|
+| `router-video-seed0` | 11 | 10 valid，1 Train invalid | 1，`candidate_0004` | completed，`max_iterations` |
 
-`completed` 只表示最终运行片段完成收尾和密封评估。Seed 0 的 iteration 17、18 都未成功生成候选，因此最新恢复点停在 16；seed 1、2 则通过恢复片段继续搜索。“提议失败”统计对应 `method:meta_harness.session_error`。证据位于各 `trace/events-*-run.jsonl` 和 `workspace/RESUME.json#/iters_done`。
+10 个 proposal sessions 都由 coding agent 正常退出；`candidate_0001` 随后在 Train lifecycle 失败，其余 9 个 proposal candidates 和 baseline 均完成 Dev。最终方法 frontier 含 `candidate_0004`、`candidate_0005`、`candidate_0006`、`candidate_0007`、`candidate_0009`、`candidate_0010`。
 
-## 5. 目录结构
+证据：`ROOT/evolution/sessions/iteration-0001/session.json`；`ROOT/evolution/sessions/iteration-0010/session.json`；`ROOT/evolution/evaluations.jsonl#line=1-11`；`ROOT/summary.json#/dev_frontier`。
 
-### 5.1 运行根目录
+## 5. 目录与职责
 
 ```text
-sN/
-|-- summary.json
-|-- trace/
-`-- workspace/
-    |-- BRIEF.json
-    |-- RESUME.json
-    |-- agent/
-    |-- logs/
-    |-- versions/
-    `-- history/
-        |-- candidates/
-        |-- traces/
-        |-- scores.jsonl
-        |-- frontier.json
-        `-- proposals.json
+ROOT/
+|-- config.json
+|-- evolution/{candidates,sessions,traces,memory,evaluations.jsonl,final-test/}
+|-- evaluations/
+`-- summary.json
 ```
 
-### 5.2 文件职责
-
-- `summary.json` 汇总最终运行片段，不代表恢复前的完整实验单元。
-- `trace/` 保存 MA-bench、optimizer、proposer 和 worker 的统一时间线。
-- `BRIEF.json` 说明 worker 必须遵守的输入输出格式、目录布局和 optimizer 可调用的评估接口。
-- `agent/` 保存当前提交候选，`versions/` 保存按 digest 标识的不可变版本。
-- `history/` 是 proposer 阅读和写入的搜索档案，`logs/` 保存 train 评估返回的结构化结果。
-- `RESUME.json` 只记录从哪里恢复；完整状态仍分布在 `agent/`、`history/` 和 `versions/`。
+- `evolution/candidates/` 保存 11 个完整候选快照，`sessions/` 保存 10 次 proposer 调用，`traces/` 保存有效 state 的逐题 Train feedback。
+- `evolution/evaluations.jsonl` 保存候选身份、Train/Dev 汇总、失败和逐轮 frontier，`memory/` 与 `usage.json` 保存 optimizer-control state。
+- `evolution/final-test/evaluations.jsonl` 保存冻结 frontier 的 Dev 对齐信息与 Test 结果，`summary.json` 保存最终 frontier、单一 selected output 和停止状态。
 
 ## 6. 关键结论与解释边界
 
-- 归档 revisions 不存在于当前 Git object store，当前 manifest 的 100/50/48 split 也与归档的 65/67/66 不同，因此运行设置和流程以 artifacts 为准，当前代码只作辅助解释。
-- seed1、2 的 `summary.json` 只描述最后一个恢复片段；分析完整实验单元必须联合读取全部 event streams、`history/` 和 `RESUME.json`。
-- Stamp label 可能指向候选晋升前的旧 `agent/` 内容，因此不能用 label 判断某次评估对应哪份代码。后续分析必须使用 eval event 中的 digest，并与 `versions/<digest>/` 对齐；这个问题不改变 digest 标识的最终 worker，但会影响按 label 追踪候选。代表性证据见 `s0/trace/events-856231-run.jsonl#seq=3764-3767`。
+本例只有一个因果连通的 search unit 和一个候选域。搜索完成不等于每个 state 都有效；11 个 state 中有 10 个有效 Dev observation 和 1 个明确无效 state。
+最终 frontier 是方法记录的 6 个候选集合，不是分析者根据 CSV 重算的包络。`candidate_0004` 是唯一 selected output；显示坐标相邻不证明它是后续候选的 parent，Test 也不证明任何改动造成性能变化。

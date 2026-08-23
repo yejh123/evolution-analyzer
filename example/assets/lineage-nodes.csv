@@ -1,12 +1,12 @@
-run,candidate,iteration,status,label,primary_metric
-router-video-seed0,baseline,0,seed,Random router,7.3170731707
-router-video-seed0,candidate_0001,1,invalid,Task-based worker choice,
-router-video-seed0,candidate_0002,2,evaluated,Runtime fix,7.3170731707
-router-video-seed0,candidate_0003,3,evaluated,Similar-question records,7.3170731707
-router-video-seed0,candidate_0004,4,final,Conservative override rule,7.3170731707
-router-video-seed0,candidate_0005,5,frontier,Relative score transfer,7.3170731707
-router-video-seed0,candidate_0006,6,frontier,Same-view filter,7.3170731707
-router-video-seed0,candidate_0007,7,frontier,Leave-one-out tuning,7.3170731707
-router-video-seed0,candidate_0008,8,evaluated,Same-task weak matches,7.3170731707
-router-video-seed0,candidate_0009,9,frontier,Cross-task weak matches,7.3170731707
-router-video-seed0,candidate_0010,10,frontier,Lower single-match threshold,7.3170731707
+run,candidate,display_alias,iteration,assessment_status,role,frontier,label,primary_metric
+router-video-seed0,baseline,baseline,0,valid,initial,false,Random router,7.3170731707
+router-video-seed0,candidate_0001,c1,1,invalid,candidate,false,Task-based worker choice,
+router-video-seed0,candidate_0002,c2,2,valid,candidate,false,Runtime fix,7.3170731707
+router-video-seed0,candidate_0003,c3,3,valid,candidate,false,Similar-question records,7.3170731707
+router-video-seed0,candidate_0004,c4,4,valid,final,true,Conservative override rule,7.3170731707
+router-video-seed0,candidate_0005,c5,5,valid,candidate,true,Relative score transfer,7.3170731707
+router-video-seed0,candidate_0006,c6,6,valid,candidate,true,Same-view filter,7.3170731707
+router-video-seed0,candidate_0007,c7,7,valid,candidate,true,Leave-one-out tuning,7.3170731707
+router-video-seed0,candidate_0008,c8,8,valid,candidate,false,Same-task weak matches,7.3170731707
+router-video-seed0,candidate_0009,c9,9,valid,candidate,true,Cross-task weak matches,7.3170731707
+router-video-seed0,candidate_0010,c10,10,valid,candidate,true,Lower single-match threshold,7.3170731707

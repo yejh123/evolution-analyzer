@@ -7,7 +7,7 @@ description: Inspect unfamiliar meta-optimization artifacts, recover their local
 
 ## Goal and boundary
 
-Reconstruct the input artifacts and write `<output>/inspection.md` without modifying the source. The report must explain what evolved, how search state changed, how versions were assessed, what was selected, and which evidence is unavailable.
+Reconstruct the input artifacts and write `<output>/inspection.md` without modifying the source. The report must explain what evolved, how search state changed, how versions were assessed, what was selected, and which evidence is unavailable. Write analyst-authored prose and headings in the requested language while preserving schema enums, literal identifiers, and defined technical labels when translation would reduce traceability.
 
 Stop before quantitative comparison, lineage classification, or proposal reasoning. Use the requested output language and preserve literal identifiers when translation would make them ambiguous.
 
@@ -15,7 +15,7 @@ Stop before quantitative comparison, lineage classification, or proposal reasoni
 
 - The analysis unit is the finest recoverable evolved version or state. It may be a directory, file, checkpoint, event-only state, or other immutable snapshot; source code is optional.
 - A search unit is a causally connected component of version production, retained state, assessment feedback, and selection. Resumed or parallel sessions belong together when state connects them; equal seeds or run labels do not establish a unit.
-- Distinguish optimized or generated artifacts from optimizer-control state. If both evolve, define separate version domains and state which downstream analyses include each; never compare metrics across incompatible domains.
+- Distinguish candidate or output artifacts from optimizer-control state. If both evolve, define separate version domains. Downstream candidate inventories exclude control-only state unless the method also treats it as a candidate/output or the user explicitly requests its evolution; never compare metrics across incompatible domains.
 - Identify versions by content or the strongest stable recorded identity. Keep aliases distinct from identities and record unresolved collisions.
 - Preserve native step, generation, batch, timestamp, and partial-order information. Define an integer display coordinate for downstream tables and plots, but state that adjacency or equal spacing does not establish causality. Incomparable versions may share a coordinate.
 

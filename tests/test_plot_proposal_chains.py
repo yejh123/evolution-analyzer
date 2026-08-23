@@ -101,6 +101,25 @@ class ProposalChainPlotTest(unittest.TestCase):
         ]
         self.assertEqual(len(arrows), 1)
 
+    def test_candidate_labels_remain_distinct(self) -> None:
+        """The plotter must not collapse user-provided aliases."""
+        figure, axes = PLOT_MODULE.plt.subplots()
+        self.addCleanup(PLOT_MODULE.plt.close, figure)
+        for y_position, candidate in enumerate(("candidate_1", "c1"), start=1):
+            proposal_row = {
+                "candidate": candidate,
+                "causal_support": "partial",
+            }
+            PLOT_MODULE.add_candidate_label(
+                axes=axes,
+                proposal_row=proposal_row,
+                y_position=float(y_position),
+            )
+
+        displayed_labels = {text.get_text() for text in axes.texts}
+        self.assertIn("candidate_1", displayed_labels)
+        self.assertIn("c1", displayed_labels)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -24,27 +24,55 @@ Position = tuple[float, float]
 NODE_COLUMNS = (
     "run",
     "candidate",
+    "display_alias",
+    "iteration",
+    "assessment_status",
+    "role",
+    "frontier",
+    "label",
+    "primary_metric",
+)
+LEGACY_PRIMARY_METRIC_NODE_COLUMNS = (
+    "run",
+    "candidate",
     "iteration",
     "status",
     "label",
     "primary_metric",
 )
-LEGACY_NODE_COLUMNS = (*NODE_COLUMNS[:-1], "dev_performance_pct")
+LEGACY_DEV_NODE_COLUMNS = (
+    *LEGACY_PRIMARY_METRIC_NODE_COLUMNS[:-1],
+    "dev_performance_pct",
+)
+LEGACY_NODE_COLUMNS = LEGACY_DEV_NODE_COLUMNS
 EDGE_COLUMNS = ("run", "source", "target", "relation", "confidence")
 RELATION_STYLES = {
     "implementation_base": ("#3474D4", "-", "Implementation base"),
     "mechanism_source": ("#239B73", ":", "Mechanism source"),
     "negative_example": ("#D8584B", "--", "Negative example"),
 }
-STATUS_STYLES = {
-    "seed": ("s", "#E5E9F0", "#667085", "Initial state"),
-    "unevaluated": ("P", "#F3F4F6", "#7A8495", "Unevaluated"),
-    "invalid": ("X", "#F4A261", "#B65D17", "Invalid"),
-    "partial": ("^", "#FFF0D6", "#A96500", "Partial"),
-    "evaluated": ("o", "#DFEAFA", "#3474D4", "Evaluated"),
-    "frontier": ("o", "#E3F3E9", "#27835A", "Method frontier"),
-    "final": ("D", "#F8D66D", "#A66A00", "Selected output"),
+ASSESSMENT_STYLES = {
+    "valid": ("#DFEAFA", "#3474D4", "Valid assessment"),
+    "partial": ("#FFF0D6", "#A96500", "Partial assessment"),
+    "invalid": ("#F4A261", "#B65D17", "Invalid assessment"),
+    "unevaluated": ("#F3F4F6", "#7A8495", "Unevaluated"),
 }
+ROLE_STYLES = {
+    "candidate": ("o", "Candidate"),
+    "initial": ("s", "Initial"),
+    "final": ("D", "Selected output"),
+    "initial_final": ("*", "Initial and selected"),
+}
+LEGACY_STATUS_DIMENSIONS = {
+    "seed": ("valid", "initial", "false"),
+    "unevaluated": ("unevaluated", "candidate", "false"),
+    "invalid": ("invalid", "candidate", "false"),
+    "partial": ("partial", "candidate", "false"),
+    "evaluated": ("valid", "candidate", "false"),
+    "frontier": ("valid", "candidate", "true"),
+    "final": ("valid", "final", "false"),
+}
+FRONTIER_VALUES = {"true", "false"}
 CONFIDENCE_STYLES = {"high": (3.0, 0.95), "medium": (2.2, 0.68)}
 TEXT_COLOR = "#344054"
 GRID_COLOR = "#E3EAF3"
@@ -64,6 +92,7 @@ LONG_EDGE_CURVE = 0.22
 NEGATIVE_EDGE_CURVE = -0.12
 LONG_NEGATIVE_EDGE_CURVE = -0.35
 VERTICAL_MARGIN = 1.35
+HORIZONTAL_MARGIN = 1.0
 COMPACT_VERTICAL_MARGIN = 1.7
 COMPACT_EDGE_VERTICAL_CLEARANCE = 0.9
 COMPACT_EDGE_CONTROL_RATIO = 0.28
@@ -76,7 +105,10 @@ PAGE_NUMBER_WIDTH = 2
 GENERIC_METRIC_LABEL = "Metric"
 LEGACY_METRIC_LABEL = "Dev"
 LEGACY_METRIC_SUFFIX = "%"
-CONTEXT_SUBTITLE = "Incoming sources repeated at left"
+CONTEXT_SUBTITLE = "Off-page sources repeated at left"
+OFF_PAGE_TICK_LABEL = "Off-page"
+FRONTIER_RING_COLOR = "#27835A"
+FRONTIER_RING_SIZE_MULTIPLIER = 1.34
 
 
 class GraphPage(NamedTuple):
@@ -121,14 +153,51 @@ def _read_nodes_csv(csv_path: Path) -> tuple[list[CsvRow], bool]:
     with csv_path.open(encoding="utf-8", newline="") as csv_file:
         reader = csv.DictReader(csv_file)
         fieldnames = tuple(reader.fieldnames or ())
-        if fieldnames not in (NODE_COLUMNS, LEGACY_NODE_COLUMNS):
+        supported_headers = (
+            NODE_COLUMNS,
+            LEGACY_PRIMARY_METRIC_NODE_COLUMNS,
+            LEGACY_DEV_NODE_COLUMNS,
+        )
+        if fieldnames not in supported_headers:
             raise ValueError(f"Node CSV header must be: {','.join(NODE_COLUMNS)}")
-        uses_legacy_metric = fieldnames == LEGACY_NODE_COLUMNS
-        nodes = list(reader)
-    if uses_legacy_metric:
-        for node in nodes:
-            node["primary_metric"] = node.pop("dev_performance_pct")
+        uses_legacy_metric = fieldnames == LEGACY_DEV_NODE_COLUMNS
+        raw_nodes = list(reader)
+    if fieldnames == NODE_COLUMNS:
+        return raw_nodes, uses_legacy_metric
+
+    nodes = [
+        _normalize_legacy_node(
+            node=node,
+            uses_legacy_metric=uses_legacy_metric,
+            row_number=row_number,
+        )
+        for row_number, node in enumerate(raw_nodes, start=2)
+    ]
     return nodes, uses_legacy_metric
+
+
+def _normalize_legacy_node(
+    *,
+    node: CsvRow,
+    uses_legacy_metric: bool,
+    row_number: int,
+) -> CsvRow:
+    status = node["status"]
+    if status not in LEGACY_STATUS_DIMENSIONS:
+        raise ValueError(f"Legacy node row {row_number} has invalid status: {status}")
+    assessment_status, role, frontier = LEGACY_STATUS_DIMENSIONS[status]
+    metric_column = "dev_performance_pct" if uses_legacy_metric else "primary_metric"
+    return {
+        "run": node["run"],
+        "candidate": node["candidate"],
+        "display_alias": node["candidate"],
+        "iteration": node["iteration"],
+        "assessment_status": assessment_status,
+        "role": role,
+        "frontier": frontier,
+        "label": node["label"],
+        "primary_metric": node[metric_column],
+    }
 
 
 def _load_graph(
@@ -144,11 +213,22 @@ def _load_graph(
         raise ValueError("Each lineage graph must contain exactly one run.")
     run = runs.pop()
     candidates: set[str] = set()
+    display_aliases: set[str] = set()
     for row_number, node in enumerate(nodes, start=2):
         candidate = node["candidate"]
-        if not candidate or not node["label"] or candidate in candidates:
-            raise ValueError(f"Node row {row_number} is empty or duplicated.")
+        display_alias = node["display_alias"]
+        if not candidate or candidate in candidates:
+            raise ValueError(
+                f"Node row {row_number} has an empty or duplicate candidate."
+            )
+        if not display_alias or display_alias in display_aliases:
+            raise ValueError(
+                f"Node row {row_number} has an empty or duplicate display alias."
+            )
+        if not node["label"]:
+            raise ValueError(f"Node row {row_number} has an empty label.")
         candidates.add(candidate)
+        display_aliases.add(display_alias)
         try:
             iteration = int(node["iteration"])
             primary_metric = (
@@ -158,8 +238,14 @@ def _load_graph(
             raise ValueError(
                 f"Node row {row_number} has invalid numeric data."
             ) from error
-        if iteration < 0 or node["status"] not in STATUS_STYLES:
-            raise ValueError(f"Node row {row_number} has invalid iteration or status.")
+        if iteration < 0:
+            raise ValueError(f"Node row {row_number} has a negative iteration.")
+        if node["assessment_status"] not in ASSESSMENT_STYLES:
+            raise ValueError(f"Node row {row_number} has invalid assessment status.")
+        if node["role"] not in ROLE_STYLES:
+            raise ValueError(f"Node row {row_number} has invalid role.")
+        if node["frontier"] not in FRONTIER_VALUES:
+            raise ValueError(f"Node row {row_number} has invalid frontier value.")
         if primary_metric is not None and not math.isfinite(primary_metric):
             raise ValueError(f"Node row {row_number} has a non-finite metric.")
         if (
@@ -404,7 +490,7 @@ def _assign_compact_positions(
     return positions
 
 
-def _center_disconnected_seeds(
+def _center_single_disconnected_initial(
     nodes: list[CsvRow],
     edges: list[CsvRow],
     positions: dict[str, Position],
@@ -412,26 +498,31 @@ def _center_disconnected_seeds(
     connected_candidates = {
         candidate for edge in edges for candidate in (edge["source"], edge["target"])
     }
-    non_seed_positions = [
-        positions[node["candidate"]][1] for node in nodes if node["status"] != "seed"
+    disconnected_initials = [
+        node["candidate"]
+        for node in nodes
+        if node["role"] in {"initial", "initial_final"}
+        and node["candidate"] not in connected_candidates
     ]
-    if not non_seed_positions:
+    if len(disconnected_initials) != 1:
         return positions
 
-    vertical_center = (min(non_seed_positions) + max(non_seed_positions)) / 2
+    disconnected_initial = disconnected_initials[0]
+    other_positions = [
+        position[1]
+        for candidate, position in positions.items()
+        if candidate != disconnected_initial
+    ]
+    if not other_positions:
+        return positions
+
+    vertical_center = (min(other_positions) + max(other_positions)) / 2
     centered_positions = positions.copy()
-    for node in nodes:
-        candidate = node["candidate"]
-        if node["status"] == "seed" and candidate not in connected_candidates:
-            centered_positions[candidate] = (positions[candidate][0], vertical_center)
+    centered_positions[disconnected_initial] = (
+        positions[disconnected_initial][0],
+        vertical_center,
+    )
     return centered_positions
-
-
-def _short_candidate_id(candidate: str) -> str:
-    if candidate == "baseline":
-        return candidate
-    suffix = candidate.rsplit("_", maxsplit=1)[-1]
-    return f"c{int(suffix)}" if suffix.isdigit() else candidate
 
 
 def _format_metric(metric: str, suffix: str, *, precision: int) -> str:
@@ -549,14 +640,27 @@ def _draw_nodes(
     for node in nodes:
         candidate = node["candidate"]
         x_position, y_position = positions[candidate]
-        marker, face_color, edge_color, _ = STATUS_STYLES[node["status"]]
+        marker, _ = ROLE_STYLES[node["role"]]
+        face_color, edge_color, _ = ASSESSMENT_STYLES[node["assessment_status"]]
         primary_metric = node["primary_metric"]
         full_metric = _format_metric(primary_metric, metric_suffix, precision=4)
         metric_text = f"{metric_label} {full_metric}"
+        node_size = COMPACT_NODE_SIZE if uses_compact_labels else NODE_SIZE
+        if node["frontier"] == "true":
+            axes.scatter(
+                x_position,
+                y_position,
+                s=node_size * FRONTIER_RING_SIZE_MULTIPLIER,
+                marker=marker,
+                facecolor="none",
+                edgecolor=FRONTIER_RING_COLOR,
+                linewidth=3.0,
+                zorder=2,
+            )
         axes.scatter(
             x_position,
             y_position,
-            s=COMPACT_NODE_SIZE if uses_compact_labels else NODE_SIZE,
+            s=node_size,
             marker=marker,
             facecolor=face_color,
             edgecolor=edge_color,
@@ -567,14 +671,14 @@ def _draw_nodes(
             compact_metric = _format_metric(primary_metric, metric_suffix, precision=3)
             context_detail = context_details.get(candidate)
             context_text = (
-                f"\nfrom p{context_detail[1]}, d{context_detail[0]}"
+                f"\npage {context_detail[1]}, display {context_detail[0]}"
                 if context_detail
                 else ""
             )
             axes.text(
                 x_position,
                 y_position,
-                f"{_short_candidate_id(candidate)}{context_text}\n{compact_metric}",
+                f"{node['display_alias']}{context_text}\n{compact_metric}",
                 color=TEXT_COLOR,
                 fontsize=10.5 if context_detail else 11.5,
                 fontweight="bold",
@@ -588,7 +692,7 @@ def _draw_nodes(
             round(y_position, ndigits=3) == dominant_branch
             and int(node["iteration"]) % 2 == 1
         )
-        candidate_label = _short_candidate_id(candidate)
+        candidate_label = node["display_alias"]
         label = "\n".join(textwrap.wrap(node["label"], width=18))
         context_detail = context_details.get(candidate)
         if context_detail:
@@ -615,11 +719,11 @@ def _legend_handles() -> list[Line2D]:
         Line2D([0], [0], color=color, linestyle=line_style, linewidth=3, label=label)
         for color, line_style, label in RELATION_STYLES.values()
     ]
-    statuses = [
+    assessments = [
         Line2D(
             [0],
             [0],
-            marker=marker,
+            marker="o",
             markerfacecolor=face_color,
             markeredgecolor=edge_color,
             markeredgewidth=2,
@@ -627,9 +731,34 @@ def _legend_handles() -> list[Line2D]:
             markersize=10,
             label=label,
         )
-        for marker, face_color, edge_color, label in STATUS_STYLES.values()
+        for face_color, edge_color, label in ASSESSMENT_STYLES.values()
     ]
-    return relations + statuses
+    roles = [
+        Line2D(
+            [0],
+            [0],
+            marker=marker,
+            markerfacecolor="#FFFFFF",
+            markeredgecolor=TEXT_COLOR,
+            markeredgewidth=2,
+            color="none",
+            markersize=10,
+            label=label,
+        )
+        for marker, label in ROLE_STYLES.values()
+    ]
+    frontier = Line2D(
+        [0],
+        [0],
+        marker="o",
+        markerfacecolor="none",
+        markeredgecolor=FRONTIER_RING_COLOR,
+        markeredgewidth=3,
+        color="none",
+        markersize=12,
+        label="Method frontier",
+    )
+    return relations + assessments + roles + [frontier]
 
 
 def _style_axes(
@@ -672,7 +801,7 @@ def _style_axes(
     if has_context_nodes:
         axes.set_xticklabels(
             [
-                "Prior page" if tick == min(iterations) else str(tick)
+                OFF_PAGE_TICK_LABEL if tick == min(iterations) else str(tick)
                 for tick in iteration_ticks
             ]
         )
@@ -683,7 +812,10 @@ def _style_axes(
     for spine in ("left", "right", "top"):
         axes.spines[spine].set_visible(False)
     axes.spines["bottom"].set_color("#C9D4E2")
-    axes.set_xlim(min(iterations) - 0.5, max(iterations) + 0.5)
+    axes.set_xlim(
+        min(iterations) - HORIZONTAL_MARGIN,
+        max(iterations) + HORIZONTAL_MARGIN,
+    )
     axes.set_ylim(min(branches) - vertical_margin, max(branches) + vertical_margin)
 
 
@@ -709,7 +841,7 @@ def _render_page(
         if uses_compact_labels
         else _assign_positions(nodes, edges, branch_gap=BRANCH_GAP)
     )
-    positions = _center_disconnected_seeds(
+    positions = _center_single_disconnected_initial(
         nodes=nodes,
         edges=edges,
         positions=initial_positions,

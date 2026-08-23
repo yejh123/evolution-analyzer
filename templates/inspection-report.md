@@ -4,7 +4,7 @@
 
 ### 1.1 Experiment and boundary
 
-Explain the downstream task, evolving artifact, meta-optimizer, finest recoverable version or state, causally connected search units, included artifacts, and report boundary.
+Open with a plain-language definition of this run's meta-optimization loop, then explain the downstream task, evolving artifact, meta-optimizer, finest recoverable version or state, causally connected search units, included artifacts, and report boundary.
 
 ### 1.2 Scope and path conventions
 
@@ -17,7 +17,7 @@ Explain the downstream task, evolving artifact, meta-optimizer, finest recoverab
 
 ### 2.1 Version identity and search units
 
-Define each version domain, evolving artifact, optimizer-control state, identity, aliases, initial state, retained state, search-unit connection rule, and selected-output terms used later.
+Define each version domain, candidate or output artifact, optimizer-control state, identity, aliases, initial state, retained state, search-unit connection rule, and selected-output terms used later. State which domains enter downstream candidate inventories.
 
 ### 2.2 Order and lifecycle
 

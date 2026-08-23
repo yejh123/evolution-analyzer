@@ -10,14 +10,14 @@ Individual methods may omit, rename, or combine these concepts, so the analyzer 
 
 ## Workflow
 
-1. Run `inspect-evolution-run` on the source directory.
+1. Run `inspect-evolution-run` on the source input or path.
 2. Review `inspection.md` to confirm the local vocabulary, artifact map, and available evidence.
 3. Run `analyze-evolution-performance` to establish candidate identities and outcomes.
 4. Run `analyze-candidate-lineage`, `analyze-proposal-chains`, or both for the required semantic analysis.
 
 Lineage and proposal-chain analysis are independent of each other, but both use the inspection and performance outputs as their starting context.
 
-Rerun inspection when the source directory changes materially or when a specialized skill discovers that an important artifact role was mapped incorrectly.
+Rerun inspection when the source input changes materially or when a specialized skill discovers that an important artifact role was mapped incorrectly.
 
 Each `SKILL.md` contains all guidance required on every invocation.
 

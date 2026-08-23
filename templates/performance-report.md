@@ -1,12 +1,18 @@
 # <Method> on <task>: performance analysis
 
-## 1. Scope
+## 1. Overview
 
-Define the question, causally connected search units, finest recoverable version/state rule, source alias, native-order and display-coordinate mapping, the one comparable measure stored in the CSV, other assessment protocols reported separately, aligned cost, outcome evidence, directions, and units.
+### 1.1 Scope and question
 
-## 2. TL;DR
+Define the question, included source, causally connected search units, included candidate/output domains, excluded control-only domains, and report boundary.
+
+### 1.2 TL;DR
 
 State the main result, selected-output cardinality and quality, cost tradeoff when available, and strongest evidence limit.
+
+## 2. Key concepts
+
+Define the finest recoverable version/state rule, native order and display coordinate, chosen comparable measure, other assessment protocols, aligned version cost, assessment validity, selected output, and repeated assessment. Define a method frontier only when recorded by the method; otherwise call an analyst-derived cost curve a non-dominated envelope. State metric directions and units.
 
 ## 3. Experimental setup
 
@@ -44,7 +50,7 @@ Explain native-order preservation, the integer display mapping, plot encoding, a
 
 ![Cost-performance tradeoff](assets/performance-vs-cost.png)
 
-Explain the aligned cost, scale, markers, and curve basis. Name an explicit method frontier when recorded; otherwise call the analytical curve a non-dominated envelope. Omit this subsection when aligned cost is unavailable.
+Explain the aligned cost, scale, markers, curve basis, and any search units omitted for missing aligned cost. Name an explicit method frontier when recorded; otherwise call the analytical curve a non-dominated envelope. Omit this subsection when no search unit has aligned cost.
 
 ## 6. Limitations
 

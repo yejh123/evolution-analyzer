@@ -7,7 +7,7 @@ description: Reconstruct candidate-specific evidence, recorded decision basis, m
 
 ## Goal and scope
 
-Read `<output>/inspection.md` and `<output>/performance.md`, then reconstruct how candidate states move from a generation or update decision through evaluation and subsequent search response. Reuse the causally connected search units established by inspection instead of splitting by seed, process, session, or island label. Do not modify source artifacts or overwrite inspection, performance, or lineage outputs.
+Read `<output>/inspection.md` and `<output>/performance.md`, then reconstruct how candidate states move from a generation or update decision through evaluation and subsequent search response. Reuse the causally connected search units and candidate/output domains established by inspection instead of splitting by seed, process, session, or island label. Exclude control-only states from candidate records, but use their changes as scoped Evidence or Next optimizer responses when supported. Use the requested report language while preserving schema enums, literal identifiers, and defined technical labels. Do not modify source artifacts or overwrite inspection, performance, or lineage outputs.
 
 Here, optimizer includes any agent, mutation operator, search algorithm, or human process that generates or updates candidates. A candidate may be code, a prompt, a configuration, a policy, or another search state.
 
@@ -61,7 +61,7 @@ Use one row per in-scope candidate, concise English display text, stable aliases
 
 Use the template's five sections: Overview, Key concepts, Overall analysis, Proposal chain analysis, and Interpretation boundary. Quantify identifiable Evidence, Recorded reason, Outcome, and Next optimizer response in Overview. Explain shared visibility gaps once. Overall analysis should use conclusion-first paragraphs only for supported workflow, reasoning, intervention-isolation, feedback, search-direction, and held-out-selection conclusions.
 
-For each run, keep maps, the complete candidate table, shared batch or session explanations, and selected cards together. Each card contains an unbulleted **Process overview.** paragraph, five concise stage bullets using the exact labels above, then an unbulleted **Analyst critique.** paragraph. Keep optimizer claims and analyst judgment separate, and remove repeated scaffolding that adds no candidate-specific value.
+For each run, keep maps, the complete candidate table, shared batch or session explanations, and selected cards together. Each card contains an unbulleted process-overview paragraph, five concise bullets corresponding to the stages above, then an unbulleted analyst-critique paragraph. Keep concept labels consistent within the report, optimizer claims and analyst judgment separate, and remove repeated scaffolding that adds no candidate-specific value.
 
 ## Visualization
 

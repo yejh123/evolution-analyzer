@@ -7,7 +7,7 @@ description: Analyze performance, selection, and aligned cost across recoverable
 
 ## Goal and boundary
 
-Read `<output>/inspection.md`, reopen primary artifacts, and quantify search progress, selected-output quality, resource use, and external assessment evidence without modifying the source. Do not infer lineage, proposal reasoning, or mechanism causality.
+Read `<output>/inspection.md`, reopen primary artifacts, and quantify search progress, selected-output quality, resource use, and external assessment evidence without modifying the source. Use the requested report language while preserving schema enums, literal identifiers, and defined technical labels. Do not infer lineage, proposal reasoning, or mechanism causality.
 
 ## Outputs
 
@@ -16,7 +16,7 @@ Write `<output>/performance.md`, `<output>/assets/performance-points.csv`, and `
 ## Analysis model
 
 - Use the inspection's causally connected search units, not seeds, sessions, or directory labels unless they coincide.
-- Analyze the finest recoverable evolved version or state, including event-only and checkpoint-only versions. Source code is optional.
+- Analyze every candidate/output version in the domains established by inspection, including event-only and checkpoint-only versions. Exclude control-only state unless the method also treats it as a candidate/output or the user explicitly requests it. Source code is optional.
 - Preserve native step, generation, batch, and partial-order semantics. Map them to a non-negative integer display coordinate for the CSV and plot; it is a display device, not evidence of time, distance, influence, or causality. Incomparable versions may share a coordinate.
 - Define each assessment by subject, workload or data slice, metric, direction, unit, repetitions, optimizer visibility, validity boundary, and selection use. Do not assume named data stages or a centralized metric store.
 - When one search evolves multiple artifact domains, compare only versions sharing the chosen measure and explain metric-empty states by domain.
@@ -48,13 +48,13 @@ Use `partial` when an assessment began but did not reach its stated boundary, `i
 
 ## Analysis and report
 
-Follow [performance-report.md](../../templates/performance-report.md) as a minimum-content contract and make the report understandable without reopening `inspection.md`.
+Follow [performance-report.md](../../templates/performance-report.md) as a minimum-content contract and make the report understandable without reopening `inspection.md`. Open with Overview and Key concepts so later results do not depend on undefined terms.
 
 Report all recovered states and assessment validity, then describe selected outputs with their actual cardinality. Compare artifacts only when a prompt, configuration, manifest, checkpoint, source snapshot, or other recoverable representation supports the comparison.
 
 Use conclusion-first prose for supported cross-unit patterns. Discuss progress over display coordinates without causal language. Compare selected outputs with initial or retained states only under compatible assessments, and do not treat selection from many observations as evidence of generalization.
 
-For cost analysis, use an explicitly recorded method frontier when it exists. Otherwise compute and label the plotted analytical curve a **non-dominated envelope**; do not call it a method frontier.
+For cost analysis, use an explicitly recorded method frontier when it exists. Otherwise compute and label the plotted analytical curve a **non-dominated envelope**; do not call it a method frontier. When only some search units have aligned cost, plot those units and identify the omitted units in the report.
 
 Render plots from the final CSV:
 

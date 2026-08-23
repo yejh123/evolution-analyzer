@@ -348,11 +348,16 @@ def _render_cost_chart(
     figure, axes = _create_axes(
         title=title, x_label=cost_label, y_label=performance_label
     )
+    costed_groups = {
+        run: candidate_points
+        for run, candidate_points in grouped_points.items()
+        if any(point.cost is not None for point in candidate_points)
+    }
+    if not costed_groups:
+        raise ValueError("No run has aligned candidate cost.")
     all_costs: list[float] = []
-    for run_index, (run, candidate_points) in enumerate(grouped_points.items()):
+    for run_index, (run, candidate_points) in enumerate(costed_groups.items()):
         cost_points = [point for point in candidate_points if point.cost is not None]
-        if not cost_points:
-            raise ValueError(f"Run {run!r} has no candidate cost.")
         color = COLORS[run_index % len(COLORS)]
         costs = [point.cost for point in cost_points if point.cost is not None]
         all_costs.extend(costs)
@@ -395,7 +400,7 @@ def _render_cost_chart(
         figure,
         axes,
         output_path=output_path,
-        run_count=len(grouped_points),
+        run_count=len(costed_groups),
         y_min=y_min,
         y_max=y_max,
     )

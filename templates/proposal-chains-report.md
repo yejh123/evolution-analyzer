@@ -4,7 +4,7 @@
 
 ### 1.1 Task and runs
 
-Explain the task, optimizer type, evaluation boundaries, included searches, in-scope candidate states, and source alias. State which states were created or updated inside the analyzed search and which externally created states were excluded. Include initial population members when the search created them.
+Explain the task, optimizer type, evaluation boundaries, included searches, in-scope candidate/output domains, excluded control-only domains, and source alias. State which states were created or updated inside the analyzed search and which externally created states were excluded. Include initial population members when the search created them.
 
 ### 1.2 Decision visibility
 

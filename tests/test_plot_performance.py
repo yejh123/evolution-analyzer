@@ -169,6 +169,50 @@ class PerformancePlotContractTest(unittest.TestCase):
         self.assertEqual(selected_roles, ["final", "final"])
         self.assertEqual(unselected_roles, ["candidate"])
 
+    def test_cost_chart_skips_runs_without_aligned_cost(self) -> None:
+        """A costed search unit remains plottable beside an uncosted unit."""
+        grouped_points = {
+            "costed": [make_point(iteration=0, performance=0.7, cost=1.0)],
+            "uncosted": [make_point(iteration=0, performance=0.8, cost=None)],
+        }
+        with TemporaryDirectory() as temporary_directory:
+            output_path = Path(temporary_directory) / "cost.png"
+            PLOT_MODULE._render_cost_chart(
+                grouped_points,
+                output_path=output_path,
+                title="Cost-performance tradeoff",
+                performance_label="Accuracy",
+                cost_label="Cost",
+                direction="higher",
+                cost_scale="linear",
+                y_min=None,
+                y_max=None,
+            )
+
+            self.assertTrue(output_path.is_file())
+
+    def test_cost_chart_rejects_fully_uncosted_input(self) -> None:
+        """Requesting a cost plot without any aligned cost must fail clearly."""
+        grouped_points = {
+            "uncosted": [make_point(iteration=0, performance=0.8, cost=None)]
+        }
+        with TemporaryDirectory() as temporary_directory:
+            output_path = Path(temporary_directory) / "cost.png"
+            with self.assertRaisesRegex(
+                ValueError, "No run has aligned candidate cost"
+            ):
+                PLOT_MODULE._render_cost_chart(
+                    grouped_points,
+                    output_path=output_path,
+                    title="Cost-performance tradeoff",
+                    performance_label="Accuracy",
+                    cost_label="Cost",
+                    direction="higher",
+                    cost_scale="linear",
+                    y_min=None,
+                    y_max=None,
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

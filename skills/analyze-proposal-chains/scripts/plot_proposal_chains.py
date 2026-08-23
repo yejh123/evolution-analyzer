@@ -231,11 +231,10 @@ def add_candidate_label(axes: Axes, *, proposal_row: CsvRow, y_position: float) 
     """Draw one candidate identifier and causal-support badge."""
     fill_color, edge_color = SUPPORT_STYLES[proposal_row["causal_support"]]
     candidate = proposal_row["candidate"]
-    short_candidate = candidate.replace("candidate_", "c")
     axes.text(
         CANDIDATE_X_POSITION,
         y_position + 0.27,
-        short_candidate,
+        candidate,
         ha="center",
         va="center",
         color=PRIMARY_TEXT_COLOR,

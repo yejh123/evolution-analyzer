@@ -1,12 +1,16 @@
 # <Method> on <task>: <candidate-lineage title in the requested language>
 
+Write all prose and headings in the requested language. Keep schema enum values, literal IDs, and defined technical labels unchanged.
+
 ## 1. Overview
 
-Explain the task, shared-state run boundaries, included versions, primary metric, source alias, and evidence availability.
+Explain the task, shared-state run boundaries, candidate and selected-output domains established by inspection, included versions, source alias, and evidence availability. Identify any control-only state excluded from the node inventory and whether its changes provide influence evidence.
 
 ## 2. Key concepts
 
-Define version domains, candidate version, exact ID, implementation parent, other direct influence, unresolved root, relation taxonomy, confidence, run-local chronology, primary metric, frontier or population state when relevant, and graph encoding.
+Define version domains, candidate version, exact ID, display alias, implementation parent, other direct influence, unresolved root, relation taxonomy, confidence, run-local chronology, assessment status, selection role, frontier or population state when relevant, primary metric, and graph encoding.
+
+Name the primary metric and define its direction, native scale, and candidate-level display-summary rule. If candidates have repeated assessments, explain the selected summary rule and confirm that the performance CSV retains every assessment observation.
 
 ## 3. Overall analysis
 
@@ -22,13 +26,13 @@ Embed every page in order.
 
 ![Candidate Lineage, page 1](assets/<lineage image or page 1>)
 
-Explain page coverage and repeated context nodes.
+Explain page coverage and repeated off-page context nodes. For every repeated source label, preserve its primary page number and original display coordinate, including sources from a later page.
 
 #### Candidate index
 
 Group by the most useful causal unit, such as phase, generation, batch, island, checkpoint, or branch.
 
-- **<group>:** `<exact ID> <- <exact implementation parent IDs or unresolved root>` (<status>; <primary metric or N/A>; page <n>); <repeat compact entries so every version appears exactly once>.
+- **<group>:** `<exact ID> <- <exact implementation parent IDs or unresolved root>` (`<assessment_status>`; role `<role>`; frontier `<true or false>`; <primary metric or N/A>; page <n>); <repeat compact entries so every version appears exactly once>.
 
 #### Run conclusions
 
@@ -40,4 +44,4 @@ For multiple runs, close with a concise synthesis of common patterns and differe
 
 ## 5. Interpretation boundary
 
-State unresolved origins and evidence limits that change interpretation. Clarify that lineage is not performance causality and that context visibility is not influence. Link the JSONL records and every graph CSV in `assets/`.
+State unresolved origins and evidence limits that change interpretation. Clarify that lineage is not performance causality, context visibility is not influence, and excluded control-only state is not a candidate unless the inspected method or user defines it as one. Link the JSONL records, every graph CSV, and the performance CSV that retains assessment observations.

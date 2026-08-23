@@ -8,6 +8,8 @@
 
 谱系以单次优化运行为单位。本例只有 `router-video-seed0`；如果输入包含多个 seeds，应分别重建、绘图和解释，不能把不同 runs 的候选连接在一起。
 
+`inspection.md` 将完整 harness 快照和最终返回的 harness 确立为 candidate 和 selected-output domains，因此节点 inventory 只包含这些版本。优化器内部的选择记录属于 control-only state，不单独成为节点，但其变化可以作为候选间直接影响的证据。
+
 ### 1.2 路径约定
 
 - `ROOT`：源运行目录。
@@ -20,14 +22,17 @@
 ### 2.1 Candidate lineage
 
 - **Candidate** 是一次 proposal 生成的完整 harness 快照。
+- **Exact ID** 是运行内的正式候选标识，CSV 和边始终使用完整值；**display alias** 只用于图中显示，并在该运行内唯一。
 - **Source** 是有直接证据影响目标候选的历史候选。
 - **Target** 是接受影响的新候选。
 - **Direct influence** 要求 source 与 target 之间存在明确的复制、parent 声明、机制移植或负面响应。仅仅出现在上下文中不构成影响。
 - **Transitive inheritance** 通过实现基础链表达，不为每个更早祖先重复连边。
-- **Dev performance** 是优化器用于选择候选的开发集指标，越高越好；本运行所有有效候选均为 7.32%。
+- **Assessment status** 独立记录评估是 `valid`、`partial`、`invalid` 还是 `unevaluated`。
+- **Selection role** 独立记录候选是普通 `candidate`、`initial`、最终选择 `final`，还是同时为初始和最终选择的 `initial_final`。一次运行可以有零个、一个或多个最终选择。
+- **Dev performance** 是优化器用于选择候选的开发集指标，采用 0% 至 100% 原生尺度，越高越好。本图的 `primary_metric` 是每个候选唯一一次评估的 Dev performance；若输入含重复评估，报告必须另行定义显示摘要规则，performance CSV 仍保留每次观测。
 - **Cost** 是开发集每个问题的平均调用成本，越低越好。
-- **Frontier** 包含没有被另一候选同时以更高 performance 和更低 cost 超过的候选。
-- **主候选** 是搜索结束后实际返回的候选；它可能同时属于 frontier。
+- **Frontier** 是独立的布尔状态，表示候选没有被另一候选同时以更高 performance 和更低 cost 超过。
+- **主候选** 是搜索结束后实际返回的 `final` 候选；它可以同时属于 frontier，也可以具有 `partial` assessment status。
 
 ### 2.2 Relation taxonomy
 
@@ -43,7 +48,7 @@
 
 - 节点表示全部候选，横轴表示产生候选的 iteration，纵向位置只表示分支层级。
 - 蓝色实线表示 `implementation_base`，绿色点线表示 `mechanism_source`，红色虚线表示 `negative_example`。
-- 节点形状区分 baseline、无效候选、普通候选、最终 frontier 和主候选。图中将 `candidate_0001` 等记录 ID 缩写为 `c1`；节点标签同时显示 Dev performance。边只表示历史影响，不表示性能提升。
+- 节点填充色区分 assessment status，形状区分 selection role，绿色外圈表示 frontier。图中使用 `baseline`、`c1` 至 `c10` 这些唯一 display aliases；正式 exact IDs 仍完整保留在 CSV 和候选索引中。节点标签同时显示 Dev performance，边只表示历史影响，不表示性能提升。
 
 ## 3. Overall analysis
 
@@ -62,9 +67,9 @@
 
 ### 4.2 候选索引
 
-- **启动与修复：** `baseline ← unresolved root`（seed；Dev 7.32%；第 1 页）；`candidate_0001 ← unresolved root`（invalid；Dev N/A；第 1 页）；`candidate_0002 ← candidate_0001`（evaluated；Dev 7.32%；第 1 页）。前两次变化建立任务条件路由并修复阻断训练的构造错误。
-- **相似问题路由主干：** `candidate_0003 ← candidate_0002`（evaluated；Dev 7.32%；第 1 页）；`candidate_0004 ← candidate_0003`（final；Dev 7.32%；第 1 页）；`candidate_0005 ← candidate_0004`（frontier；Dev 7.32%；第 1 页）；`candidate_0006 ← candidate_0005`（frontier；Dev 7.32%；第 1 页）；`candidate_0007 ← candidate_0006`（frontier；Dev 7.32%；第 1 页）。这一主干依次加入历史相似问题、保守覆盖、相对分数转移、同视角过滤和留一调节。
-- **返回旧版本后的替代分支：** `candidate_0008 ← candidate_0006`（evaluated；Dev 7.32%；第 1 页）；`candidate_0009 ← candidate_0006`（frontier；Dev 7.32%；第 1 页）；`candidate_0010 ← candidate_0006`（frontier；Dev 7.32%；第 1 页）。三个候选分别尝试同任务弱匹配、跨任务弱匹配和较低的强单邻居阈值，并把前一失败分支作为负面样例。
+- **启动与修复：** `baseline ← unresolved root`（`valid`；role `initial`；frontier `false`；Dev 7.32%；第 1 页）；`candidate_0001 ← unresolved root`（`invalid`；role `candidate`；frontier `false`；Dev N/A；第 1 页）；`candidate_0002 ← candidate_0001`（`valid`；role `candidate`；frontier `false`；Dev 7.32%；第 1 页）。前两次变化建立任务条件路由并修复阻断训练的构造错误。
+- **相似问题路由主干：** `candidate_0003 ← candidate_0002`（`valid`；role `candidate`；frontier `false`；Dev 7.32%；第 1 页）；`candidate_0004 ← candidate_0003`（`valid`；role `final`；frontier `true`；Dev 7.32%；第 1 页）；`candidate_0005 ← candidate_0004`（`valid`；role `candidate`；frontier `true`；Dev 7.32%；第 1 页）；`candidate_0006 ← candidate_0005`（`valid`；role `candidate`；frontier `true`；Dev 7.32%；第 1 页）；`candidate_0007 ← candidate_0006`（`valid`；role `candidate`；frontier `true`；Dev 7.32%；第 1 页）。这一主干依次加入历史相似问题、保守覆盖、相对分数转移、同视角过滤和留一调节。
+- **返回旧版本后的替代分支：** `candidate_0008 ← candidate_0006`（`valid`；role `candidate`；frontier `false`；Dev 7.32%；第 1 页）；`candidate_0009 ← candidate_0006`（`valid`；role `candidate`；frontier `true`；Dev 7.32%；第 1 页）；`candidate_0010 ← candidate_0006`（`valid`；role `candidate`；frontier `true`；Dev 7.32%；第 1 页）。三个候选分别尝试同任务弱匹配、跨任务弱匹配和较低的强单邻居阈值，并把前一失败分支作为负面样例。
 
 证据：`R/candidate_0001.md:3-15`；`R/candidate_0002.md:11-17` 至 `R/candidate_0005.md:11-21`；`S/iteration-0006/events.jsonl#line=108-109` 至 `S/iteration-0010/events.jsonl#line=118-119`；`R/candidate_0008.md:3-13` 至 `R/candidate_0010.md:1-15`。
 
@@ -80,4 +85,4 @@
 
 ## 5. Interpretation boundary
 
-谱系图只保留有直接证据的影响。它不把代码相似性、上下文可见性或共同依赖当作 lineage，也不证明某条关系造成性能变化。`candidate_0001` 的实现基础无法确认，因此图只记录 baseline 对其设计方向的负面影响。
+谱系图只保留有直接证据的影响。它不把代码相似性、上下文可见性或共同依赖当作 lineage，也不证明某条关系造成性能变化。Control-only state 不属于本报告中经 inspection 确立的 candidate 或 selected-output domain，因此未建节点。`candidate_0001` 的实现基础无法确认，所以图只记录 baseline 对其设计方向的负面影响。完整 machine records、节点和边分别见 [`assets/lineage-records.jsonl`](assets/lineage-records.jsonl)、[`assets/lineage-nodes.csv`](assets/lineage-nodes.csv) 和 [`assets/lineage-edges.csv`](assets/lineage-edges.csv)。
