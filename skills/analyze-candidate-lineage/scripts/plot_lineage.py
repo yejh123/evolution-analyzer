@@ -14,6 +14,7 @@ matplotlib.use("Agg")
 from matplotlib import pyplot as plt  # noqa: E402
 from matplotlib.axes import Axes  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
+from matplotlib.path import Path as MatplotlibPath  # noqa: E402
 from matplotlib.patches import FancyArrowPatch  # noqa: E402
 
 CsvRow = dict[str, str]
@@ -54,9 +55,16 @@ COMPACT_ITERATION_WIDTH = 0.85
 COMPACT_GRAPH_MINIMUM_NODES = 16
 OUTPUT_DPI = 150
 LEGEND_COLUMN_COUNT = 5
-LONG_EDGE_ITERATION_SPAN = 3.0
+LONG_EDGE_ITERATION_SPAN = 2.0
 LONG_EDGE_CURVE = 0.22
 NEGATIVE_EDGE_CURVE = -0.12
+LONG_NEGATIVE_EDGE_CURVE = -0.35
+VERTICAL_MARGIN = 1.35
+COMPACT_VERTICAL_MARGIN = 1.7
+COMPACT_EDGE_VERTICAL_CLEARANCE = 0.9
+COMPACT_EDGE_CONTROL_RATIO = 0.28
+COMPACT_EDGE_TARGET_OFFSET = 0.46
+COMPACT_EDGE_ARROW_SCALE = 26
 
 
 def _parse_arguments() -> argparse.Namespace:
@@ -113,6 +121,7 @@ def _load_graph(
             raise ValueError(f"Node row {row_number} has invalid Dev performance.")
 
     base_targets: set[str] = set()
+    relation_pairs: set[tuple[str, str]] = set()
     for row_number, edge in enumerate(edges, start=2):
         if (
             edge["run"] != run
@@ -129,6 +138,13 @@ def _load_graph(
             raise ValueError(
                 f"Edge row {row_number} has an invalid relation or confidence."
             )
+        relation_pair = (edge["source"], edge["target"])
+        if relation_pair in relation_pairs:
+            raise ValueError(
+                f"Edge row {row_number} duplicates source-target pair: "
+                f"{edge['source']} -> {edge['target']}"
+            )
+        relation_pairs.add(relation_pair)
         if edge["relation"] == "implementation_base":
             if edge["target"] in base_targets:
                 raise ValueError(
@@ -196,21 +212,77 @@ def _assign_positions(
     }
 
 
-def _assign_compact_positions(nodes: list[CsvRow]) -> dict[str, Position]:
+def _assign_compact_positions(
+    nodes: list[CsvRow], edges: list[CsvRow]
+) -> dict[str, Position]:
     candidates_by_iteration: dict[int, list[str]] = defaultdict(list)
     for node in nodes:
         candidates_by_iteration[int(node["iteration"])].append(node["candidate"])
 
+    layout_parents = _choose_layout_parents(edges)
     positions: dict[str, Position] = {}
-    for iteration, candidates in candidates_by_iteration.items():
-        candidates.sort()
+    for iteration in sorted(candidates_by_iteration):
+        candidates = candidates_by_iteration[iteration]
         top_position = (len(candidates) - 1) * COMPACT_BRANCH_GAP / 2
-        for candidate_index, candidate in enumerate(candidates):
+        available_positions = [
+            top_position - candidate_index * COMPACT_BRANCH_GAP
+            for candidate_index in range(len(candidates))
+        ]
+        connected_candidates = [
+            candidate
+            for candidate in candidates
+            if layout_parents.get(candidate) in positions
+        ]
+        connected_candidates.sort(
+            key=lambda candidate: (
+                -positions[layout_parents[candidate]][1],
+                candidate,
+            )
+        )
+        candidate_positions: dict[str, float] = {}
+        for candidate in connected_candidates:
+            parent_position = positions[layout_parents[candidate]][1]
+            closest_position = min(
+                available_positions,
+                key=lambda position: (abs(position - parent_position), -position),
+            )
+            candidate_positions[candidate] = closest_position
+            available_positions.remove(closest_position)
+        for candidate, y_position in zip(
+            sorted(set(candidates) - set(connected_candidates)),
+            available_positions,
+            strict=True,
+        ):
+            candidate_positions[candidate] = y_position
+        for candidate in candidates:
             positions[candidate] = (
                 float(iteration),
-                top_position - candidate_index * COMPACT_BRANCH_GAP,
+                candidate_positions[candidate],
             )
     return positions
+
+
+def _center_disconnected_seeds(
+    nodes: list[CsvRow],
+    edges: list[CsvRow],
+    positions: dict[str, Position],
+) -> dict[str, Position]:
+    connected_candidates = {
+        candidate for edge in edges for candidate in (edge["source"], edge["target"])
+    }
+    non_seed_positions = [
+        positions[node["candidate"]][1] for node in nodes if node["status"] != "seed"
+    ]
+    if not non_seed_positions:
+        return positions
+
+    vertical_center = (min(non_seed_positions) + max(non_seed_positions)) / 2
+    centered_positions = positions.copy()
+    for node in nodes:
+        candidate = node["candidate"]
+        if node["status"] == "seed" and candidate not in connected_candidates:
+            centered_positions[candidate] = (positions[candidate][0], vertical_center)
+    return centered_positions
 
 
 def _short_candidate_id(candidate: str) -> str:
@@ -221,7 +293,11 @@ def _short_candidate_id(candidate: str) -> str:
 
 
 def _draw_edges(
-    axes: Axes, edges: list[CsvRow], positions: dict[str, Position]
+    axes: Axes,
+    edges: list[CsvRow],
+    positions: dict[str, Position],
+    *,
+    uses_compact_labels: bool,
 ) -> None:
     for edge in edges:
         color, line_style, _ = RELATION_STYLES[edge["relation"]]
@@ -229,9 +305,30 @@ def _draw_edges(
         source_position = positions[edge["source"]]
         target_position = positions[edge["target"]]
         iteration_span = target_position[0] - source_position[0]
+        if uses_compact_labels and iteration_span >= LONG_EDGE_ITERATION_SPAN:
+            arrow = FancyArrowPatch(
+                path=_build_compact_long_edge_path(
+                    source_position=source_position,
+                    target_position=target_position,
+                    positions=positions,
+                ),
+                arrowstyle="-|>",
+                color=color,
+                linestyle=line_style,
+                linewidth=line_width,
+                alpha=alpha,
+                mutation_scale=COMPACT_EDGE_ARROW_SCALE,
+                zorder=1,
+            )
+            axes.add_patch(arrow)
+            continue
         curve = 0.0
         if edge["relation"] == "negative_example":
-            curve = NEGATIVE_EDGE_CURVE
+            curve = (
+                LONG_NEGATIVE_EDGE_CURVE
+                if iteration_span >= LONG_EDGE_ITERATION_SPAN
+                else NEGATIVE_EDGE_CURVE
+            )
         elif iteration_span >= LONG_EDGE_ITERATION_SPAN:
             curve = -LONG_EDGE_CURVE if source_position[1] >= 0 else LONG_EDGE_CURVE
         arrow = FancyArrowPatch(
@@ -249,6 +346,42 @@ def _draw_edges(
             zorder=1,
         )
         axes.add_patch(arrow)
+
+
+def _build_compact_long_edge_path(
+    *,
+    source_position: Position,
+    target_position: Position,
+    positions: dict[str, Position],
+) -> MatplotlibPath:
+    """Route a long dense-graph edge outside the candidate rows."""
+    branch_positions = [position[1] for position in positions.values()]
+    branch_center = (min(branch_positions) + max(branch_positions)) / 2
+    uses_upper_route = source_position[1] >= branch_center
+    route_y_position = (
+        max(branch_positions) + COMPACT_EDGE_VERTICAL_CLEARANCE
+        if uses_upper_route
+        else min(branch_positions) - COMPACT_EDGE_VERTICAL_CLEARANCE
+    )
+    iteration_span = target_position[0] - source_position[0]
+    control_offset = iteration_span * COMPACT_EDGE_CONTROL_RATIO
+    visible_target_position = (
+        target_position[0] - COMPACT_EDGE_TARGET_OFFSET,
+        target_position[1],
+    )
+    vertices = (
+        source_position,
+        (source_position[0] + control_offset, route_y_position),
+        (target_position[0] - control_offset, route_y_position),
+        visible_target_position,
+    )
+    codes = (
+        MatplotlibPath.MOVETO,
+        MatplotlibPath.CURVE4,
+        MatplotlibPath.CURVE4,
+        MatplotlibPath.CURVE4,
+    )
+    return MatplotlibPath(vertices=vertices, codes=codes)
 
 
 def _draw_nodes(
@@ -337,7 +470,12 @@ def _legend_handles() -> list[Line2D]:
 
 
 def _style_axes(
-    axes: Axes, nodes: list[CsvRow], positions: dict[str, Position], subtitle: str
+    axes: Axes,
+    nodes: list[CsvRow],
+    positions: dict[str, Position],
+    subtitle: str,
+    *,
+    vertical_margin: float,
 ) -> None:
     iterations = [int(node["iteration"]) for node in nodes]
     branches = [position[1] for position in positions.values()]
@@ -369,7 +507,7 @@ def _style_axes(
         axes.spines[spine].set_visible(False)
     axes.spines["bottom"].set_color("#C9D4E2")
     axes.set_xlim(min(iterations) - 0.5, max(iterations) + 0.5)
-    axes.set_ylim(min(branches) - 1.35, max(branches) + 1.35)
+    axes.set_ylim(min(branches) - vertical_margin, max(branches) + vertical_margin)
 
 
 def main() -> None:
@@ -382,10 +520,15 @@ def main() -> None:
         COMPACT_ITERATION_WIDTH if uses_compact_labels else ITERATION_WIDTH
     )
     vertical_gap = COMPACT_BRANCH_GAP if uses_compact_labels else BRANCH_GAP
-    positions = (
-        _assign_compact_positions(nodes)
+    initial_positions = (
+        _assign_compact_positions(nodes, edges)
         if uses_compact_labels
         else _assign_positions(nodes, edges, branch_gap=BRANCH_GAP)
+    )
+    positions = _center_disconnected_seeds(
+        nodes=nodes,
+        edges=edges,
+        positions=initial_positions,
     )
     iteration_count = max(int(node["iteration"]) for node in nodes) + 1
     branch_count = len({position[1] for position in positions.values()})
@@ -396,21 +539,26 @@ def main() -> None:
     figure, axes = plt.subplots(figsize=figure_size)
     figure.patch.set_facecolor("#FFFFFF")
     axes.set_facecolor("#FFFFFF")
-    _draw_edges(axes=axes, edges=edges, positions=positions)
+    _draw_edges(
+        axes=axes,
+        edges=edges,
+        positions=positions,
+        uses_compact_labels=uses_compact_labels,
+    )
     _draw_nodes(
         axes=axes,
         nodes=nodes,
         positions=positions,
         uses_compact_labels=uses_compact_labels,
     )
-    subtitle = arguments.subtitle or run
-    if uses_compact_labels:
-        subtitle = f"{subtitle} | node text: candidate and Dev performance"
     _style_axes(
         axes=axes,
         nodes=nodes,
         positions=positions,
-        subtitle=subtitle,
+        subtitle=arguments.subtitle or run,
+        vertical_margin=(
+            COMPACT_VERTICAL_MARGIN if uses_compact_labels else VERTICAL_MARGIN
+        ),
     )
     figure.legend(
         handles=_legend_handles(),

@@ -3,6 +3,7 @@
 
 import argparse
 import csv
+import re
 import textwrap
 from pathlib import Path
 from typing import NamedTuple
@@ -85,6 +86,7 @@ ROW_BACKGROUND_X_POSITION = 1.0
 ROW_BACKGROUND_WIDTH = 98.0
 ROW_BACKGROUND_HEIGHT = 1.8
 STAGE_TEXT_WRAP_WIDTH = 24
+CANDIDATE_ALIAS_PATTERN = re.compile(r"^c(?P<number>\d+)(?P<suffix>[a-z]*)$")
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -93,7 +95,16 @@ def parse_arguments() -> argparse.Namespace:
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--run", default=None)
+    parser.add_argument("--subtitle", default=None)
     return parser.parse_args()
+
+
+def candidate_sort_key(candidate: str) -> tuple[int, int, str, str]:
+    """Return a natural sort key for concise candidate aliases."""
+    match = CANDIDATE_ALIAS_PATTERN.fullmatch(candidate)
+    if match is None:
+        return (1, 0, "", candidate)
+    return (0, int(match.group("number")), match.group("suffix"), candidate)
 
 
 def read_rows(input_path: Path, run_alias: str | None) -> tuple[list[CsvRow], str]:
@@ -140,7 +151,7 @@ def read_rows(input_path: Path, run_alias: str | None) -> tuple[list[CsvRow], st
     selected_rows.sort(
         key=lambda proposal_row: (
             int(proposal_row["iteration"]),
-            proposal_row["candidate"],
+            candidate_sort_key(proposal_row["candidate"]),
         )
     )
     return selected_rows, selected_run
@@ -310,6 +321,7 @@ def render_page(
     run_alias: str,
     output_path: Path,
     *,
+    subtitle: str | None,
     first_candidate_number: int,
     total_candidate_count: int,
 ) -> None:
@@ -332,14 +344,15 @@ def render_page(
         fontweight="bold",
         color=PRIMARY_TEXT_COLOR,
     )
+    subtitle_prefix = subtitle or run_alias
     axes.text(
         TITLE_X_POSITION,
         figure_height - 1.25,
         (
-            run_alias
+            subtitle_prefix
             if len(proposal_rows) == total_candidate_count
             else (
-                f"{run_alias} | candidates {first_candidate_number}"
+                f"{subtitle_prefix} | rows {first_candidate_number}"
                 f"-{first_candidate_number + len(proposal_rows) - 1}"
                 f" of {total_candidate_count}"
             )
@@ -403,7 +416,11 @@ def render_page(
 
 
 def render(
-    proposal_rows: list[CsvRow], run_alias: str, output_path: Path
+    proposal_rows: list[CsvRow],
+    run_alias: str,
+    output_path: Path,
+    *,
+    subtitle: str | None,
 ) -> list[Path]:
     """Render one run as one or more readable proposal-chain map pages."""
     pages = [
@@ -421,6 +438,7 @@ def render(
             proposal_rows=page_rows,
             run_alias=run_alias,
             output_path=page_path,
+            subtitle=subtitle,
             first_candidate_number=page_index * MAX_ROWS_PER_PAGE + 1,
             total_candidate_count=len(proposal_rows),
         )
@@ -439,6 +457,7 @@ def main() -> None:
         proposal_rows=proposal_rows,
         run_alias=run_alias,
         output_path=arguments.output,
+        subtitle=arguments.subtitle,
     )
     for rendered_path in rendered_paths:
         print(rendered_path)
