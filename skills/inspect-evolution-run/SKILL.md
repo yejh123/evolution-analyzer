@@ -5,46 +5,30 @@ description: Inspect unfamiliar meta-optimization artifacts, recover their local
 
 # Inspect Evolution Run
 
-## Goal and boundary
+## Goal
 
-Reconstruct the input artifacts and write `<output>/inspection.md` without modifying the source. The report must explain what evolved, how search state changed, how versions were assessed, what was selected, and which evidence is unavailable. Write analyst-authored prose and headings in the requested language while preserving schema enums, literal identifiers, and defined technical labels when translation would reduce traceability.
+Inspect an unfamiliar source path and write `<output>/inspection.md` without modifying the source. Explain what evolved, how search state changed, how versions were assessed, and what was selected. Stop before performance comparison, lineage classification, or proposal reasoning.
 
-Stop before quantitative comparison, lineage classification, or proposal reasoning. Use the requested output language and preserve literal identifiers when translation would make them ambiguous.
+Use the requested report language. Preserve literal identifiers, schema values, and technical labels when translation would reduce traceability.
 
-## Units and identity
+## Analysis model
 
-- The analysis unit is the finest recoverable evolved version or state. It may be a directory, file, checkpoint, event-only state, or other immutable snapshot; source code is optional.
-- A search unit is a causally connected component of version production, retained state, assessment feedback, and selection. Resumed or parallel sessions belong together when state connects them; equal seeds or run labels do not establish a unit.
-- Distinguish candidate or output artifacts from optimizer-control state. If both evolve, define separate version domains. Downstream candidate inventories exclude control-only state unless the method also treats it as a candidate/output or the user explicitly requests its evolution; never compare metrics across incompatible domains.
-- Identify versions by content or the strongest stable recorded identity. Keep aliases distinct from identities and record unresolved collisions.
-- Preserve native step, generation, batch, timestamp, and partial-order information. Define an integer display coordinate for downstream tables and plots, but state that adjacency or equal spacing does not establish causality. Incomparable versions may share a coordinate.
+- A **version** is the finest recoverable evolved state, whether materialized, checkpoint-only, or event-only. Source code is optional.
+- A **search unit** is a causally connected component of version production, retained state, assessment feedback, and selection. Resume connected state across processes, sessions, populations, or islands; do not merge independent trials because they share a seed or label.
+- Separate candidate or output domains from optimizer-control state. Downstream inventories exclude control-only state unless it is also a candidate or selected output, or the user requests its evolution.
+- Use content or the strongest stable recorded identity. Keep aliases separate and disclose unresolved collisions.
+- Preserve native order and partial order. Define a non-negative integer display coordinate for downstream outputs, but do not treat spacing or adjacency as causality.
 
-## Discovery
+## Discovery and reconstruction
 
-Start with a shallow inventory, then probe structured files, event streams, checkpoints, summaries, and selected-output references. Read source implementations only when present and needed to explain behavior. Recorded artifacts establish what happened; source can explain nominal behavior but cannot replace run evidence.
+Start with a shallow inventory, then inspect structured files, events, checkpoints, summaries, and selected-output references. Read implementation code only when needed to explain nominal behavior. Artifacts establish what happened; code can only explain what should happen.
 
-Recover, when evidenced:
+Recover every evidenced version, search-unit connection, transition, resume, assessment protocol, retained set, termination, and selected output. Define each assessment by subject, workload or slice, metric, direction, repetitions, optimizer visibility, validity boundary, and selection use. Do not assume named data stages, candidate directories, one selected output, or a frontier. Use "method frontier" only when the method defines one.
 
-- the evolving artifact and editable state;
-- search-unit boundaries, initial state, transitions, resumes, and termination;
-- every recoverable version, including partial, failed, checkpoint-only, and event-only states;
-- the assessment protocol, including subject, workload or data slice, metric, direction, repetitions, visibility, validity boundary, and use in retention or selection;
-- retained sets and zero, one, or multiple selected outputs.
+Explain nominal transitions before observed deviations. For each transition, identify its input, action, output, and next consumer. Keep search status separate from version assessment status.
 
-Do not assume named data stages, a centralized metric store, candidate directories, source snapshots, one selected output, or a frontier. Call a set a method frontier only when the artifacts define it as such.
+## Report and validation
 
-## Method reconstruction
+Follow [inspection-report.md](../../templates/inspection-report.md) as the minimum contract. Define the full source path once, then use short aliases. Cite representative reopenable evidence near semantic claims and distinguish observation, code-supported nominal behavior, inference, and unknowns. Omit inventory trivia, credentials, host details, and sealed assessment content.
 
-Explain the nominal state transitions before observed deviations. Each step should name its input, action, output, and next consumer, while allowing roles to be absent, merged, or event-only.
-
-Keep search status separate from version assessment status. A completed search can contain partial or invalid assessments, and a useful selected output can come from an incomplete search.
-
-## Report and evidence
-
-Follow [inspection-report.md](../../templates/inspection-report.md) as a minimum-content contract. State facts once, keep directory responsibilities separate from chronology, and omit inventory trivia that does not change interpretation.
-
-Write the full source path once, define short aliases, and cite representative reopenable locators near each semantic claim. Separate direct observations, source-supported nominal behavior, analyst inference, and unknowns. Do not expose credentials, host details, or sealed assessment content.
-
-## Validation
-
-Before finishing, verify that search units follow causal state connections, all recoverable version forms are admitted, native ordering is preserved, display coordinates make no causal claim, assessment stages use local semantics, selected-output cardinality is accurate, and no frontier or source artifact was invented.
+Before finishing, reconcile search units, version domains, native order, display coordinates, assessment semantics, retained sets, selected-output cardinality, and evidence limits with the source artifacts.

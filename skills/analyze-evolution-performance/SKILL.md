@@ -5,70 +5,41 @@ description: Analyze performance, selection, and aligned cost across recoverable
 
 # Analyze Evolution Performance
 
-## Goal and boundary
+## Goal and outputs
 
-Read `<output>/inspection.md`, reopen primary artifacts, and quantify search progress, selected-output quality, resource use, and external assessment evidence without modifying the source. Use the requested report language while preserving schema enums, literal identifiers, and defined technical labels. Do not infer lineage, proposal reasoning, or mechanism causality.
+Read `<output>/inspection.md`, reopen primary artifacts, and quantify search progress, selected-output quality, resource use, and external assessment evidence without modifying the source. Do not infer lineage, proposal reasoning, or mechanism causality.
 
-## Outputs
-
-Write `<output>/performance.md`, `<output>/assets/performance-points.csv`, and `<output>/assets/performance-by-iteration.png`. Also write `<output>/assets/performance-vs-cost.png` when comparable version-aligned cost exists. Optimizer spend is not version cost.
+Write `<output>/performance.md`, `<output>/assets/performance-points.csv`, and `<output>/assets/performance-by-iteration.png`. Also write `<output>/assets/performance-vs-cost.png` when at least one search unit has comparable version-aligned cost. Optimizer spend is not version cost.
 
 ## Analysis model
 
-- Use the inspection's causally connected search units, not seeds, sessions, or directory labels unless they coincide.
-- Analyze every candidate/output version in the domains established by inspection, including event-only and checkpoint-only versions. Exclude control-only state unless the method also treats it as a candidate/output or the user explicitly requests it. Source code is optional.
-- Preserve native step, generation, batch, and partial-order semantics. Map them to a non-negative integer display coordinate for the CSV and plot; it is a display device, not evidence of time, distance, influence, or causality. Incomparable versions may share a coordinate.
-- Define each assessment by subject, workload or data slice, metric, direction, unit, repetitions, optimizer visibility, validity boundary, and selection use. Do not assume named data stages or a centralized metric store.
-- When one search evolves multiple artifact domains, compare only versions sharing the chosen measure and explain metric-empty states by domain.
-- Keep search completion, assessment validity, retention, selection, and external outcomes distinct. A method may select zero, one, or multiple outputs.
-- Preserve repeated assessments of identical state as separate observations and do not describe their variation as evolution.
-
-Choose one comparable optimization measure for plot y-axes, at most one aligned version cost, and the strongest outcome evidence relevant to the user's question. Never aggregate incompatible tasks, protocols, metrics, directions, or costs.
+- Reuse inspection's causal search units and candidate/output domains. Exclude control-only state unless it is also a candidate/output or explicitly requested.
+- Include every recovered version, including event-only, partial, invalid, and unevaluated states. Preserve repeated assessments of one exact state as separate observations.
+- Define each assessment by subject, workload or slice, metric, direction, unit, repetitions, optimizer visibility, validity boundary, and selection use. Never combine incompatible protocols.
+- Choose one comparable optimization measure for the plots, at most one aligned version cost, and the strongest external outcome relevant to the question.
+- Map native order or partial order to a non-negative integer display coordinate. Incomparable states may share a coordinate; spacing and adjacency are not causal evidence.
+- Keep search completion, assessment validity, retention, selection, and external outcomes distinct. A run may select zero, one, or multiple outputs.
 
 ## Candidate CSV
 
-Retain this header for compatibility:
+Use this exact header:
 
 ```text
 run,candidate,iteration,performance,cost,status,role,frontier
 ```
 
-Each row represents one assessment of the chosen comparable optimization measure at the finest recoverable version/state granularity. Preserve repeated assessments of the same state as separate rows. Add one metric-empty row for every recovered state with no assessment of that measure. Describe other assessment protocols separately in the report instead of mixing incompatible measures in this CSV. Interpret the legacy fields as follows:
+Each row is one assessment of the chosen comparable measure. Preserve repeated assessments, then add one metric-empty row for every state without that measure. Use `valid`, `partial`, `invalid`, or `unevaluated` for assessment status; use `candidate`, `initial`, `final`, or `initial_final` for role; and set `frontier=true` only for recorded method membership. Empty measures and non-valid rows do not enter plots. Never write an analyst-derived curve back as method frontier membership.
 
-- `run`: causally connected search-unit alias;
-- `candidate`: version or state identity;
-- `iteration`: integer display coordinate, not a causal edge;
-- `performance`: comparable optimization measure, empty when unavailable;
-- `cost`: aligned version cost, empty when unavailable;
-- `status`: `valid`, `partial`, `invalid`, or `unevaluated` for the chosen measure;
-- `role`: `candidate`, `initial`, `final`, or `initial_final`, where `final` is the legacy encoding for any explicitly selected output and may occur zero, one, or many times;
-- `frontier`: `true` only for explicitly recorded membership in a method-defined frontier, otherwise `false`.
+## Report and plots
 
-Use `partial` when an assessment began but did not reach its stated boundary, `invalid` for explicit failure, and `unevaluated` when no assessment attempt is evidenced. Exclude non-valid rows from plots. Never write an analytically derived envelope back as method frontier membership.
+Follow [performance-report.md](../../templates/performance-report.md) and make it understandable without `inspection.md`. Use the requested report language. Define concepts before results, report exact selected-output cardinality, and use conclusion-first prose only across comparable evidence. Treat repeated identical-state variation as assessment variation, not evolution.
 
-## Analysis and report
-
-Follow [performance-report.md](../../templates/performance-report.md) as a minimum-content contract and make the report understandable without reopening `inspection.md`. Open with Overview and Key concepts so later results do not depend on undefined terms.
-
-Report all recovered states and assessment validity, then describe selected outputs with their actual cardinality. Compare artifacts only when a prompt, configuration, manifest, checkpoint, source snapshot, or other recoverable representation supports the comparison.
-
-Use conclusion-first prose for supported cross-unit patterns. Discuss progress over display coordinates without causal language. Compare selected outputs with initial or retained states only under compatible assessments, and do not treat selection from many observations as evidence of generalization.
-
-For cost analysis, use an explicitly recorded method frontier when it exists. Otherwise compute and label the plotted analytical curve a **non-dominated envelope**; do not call it a method frontier. When only some search units have aligned cost, plot those units and identify the omitted units in the report.
-
-Render plots from the final CSV:
+Use a recorded method frontier when available. Otherwise label a derived cost curve a **non-dominated envelope**. Plot only search units with aligned cost and name omitted units in the report.
 
 ```bash
-python scripts/plot_performance.py \
-  --input <output>/assets/performance-points.csv \
-  --iteration-output <output>/assets/performance-by-iteration.png \
-  --cost-output <output>/assets/performance-vs-cost.png \
-  --performance-label "<measure and unit in English>" \
-  --cost-label "<aligned cost and unit in English>"
+python scripts/plot_performance.py --input <output>/assets/performance-points.csv --iteration-output <output>/assets/performance-by-iteration.png --cost-output <output>/assets/performance-vs-cost.png --performance-label "<measure and unit in English>" --cost-label "<aligned cost and unit in English>"
 ```
 
-Use `--direction lower`, `--cost-scale linear`, or `--y-min/--y-max` when required. Plot text must be English, display-coordinate ticks must be integers, and markers must agree with the CSV. Omit the cost output when aligned cost is unavailable.
+Use `--direction lower`, `--cost-scale linear`, or y-axis bounds when required. Plot text must be English and display ticks must be integers. Omit the cost output when no aligned cost exists.
 
-## Validation
-
-Verify that every recovered state and every assessment of the chosen measure appears at the intended granularity; search units, native order, display coordinates, selected-output cardinality, method-frontier flags, and repeated identities are correct; report, CSV, plots, and counts agree; other protocols stay separate; invalid or missing measures are excluded from aggregates; and all claims stay within quantitative evidence.
+Before finishing, reconcile source states and assessments with the CSV, report, plots, selected outputs, frontier flags, counts, ordering, and evidence limits.
