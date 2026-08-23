@@ -14,7 +14,7 @@ In plain language, quantify how many candidates preserve decision inputs, a reco
 
 ## 2. Key concepts
 
-Define the task terms, optimizer, candidate and version domains, stable candidate display coordinate, five chain stages, Analyst critique, assertion status, and causal support in plain language. Explain that optimizer can mean an agent, mutation operator, search algorithm, or human process.
+Define the task terms, optimizer, candidate and version domains, exact machine identity, optional display alias, stable candidate display coordinate, five chain stages, Analyst critique, assertion status, and causal support in plain language. Explain that JSONL uses exact identities while tables and maps may use documented aliases. Optimizer can mean an agent, mutation operator, search algorithm, or human process.
 
 ## 3. Overall analysis
 

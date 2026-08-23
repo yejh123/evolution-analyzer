@@ -12,7 +12,7 @@ State which assessment protocols are comparable, which outcomes are external to 
 
 ## 2. Key concepts
 
-Define the finest recoverable version/state rule, native order, stable candidate display coordinate, chosen comparable measure, other assessment protocols, aligned version cost, assessment validity, selected output, and repeated assessment. Repeated observations of one state share its coordinate. Define a method frontier only when recorded by the method; otherwise call an analyst-derived cost curve a non-dominated envelope. State metric directions and units.
+Define the finest recoverable version/state rule, exact machine identity, optional display alias, native order, stable candidate display coordinate, chosen comparable measure, other assessment protocols, aligned version cost, assessment validity, selected output, and repeated assessment. Repeated observations of one state share its coordinate. Define a method frontier only when recorded by the method; otherwise call an analyst-derived cost curve a non-dominated envelope. State metric directions and units.
 
 ## 3. Main conclusions
 

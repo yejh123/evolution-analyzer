@@ -28,7 +28,7 @@ Use this exact header:
 run,candidate,iteration,performance,cost,status,role,frontier
 ```
 
-Each row is one assessment of the chosen comparable measure. Preserve repeated assessments, then add one metric-empty row for every state without that measure. Use `valid`, `partial`, `invalid`, or `unevaluated` for assessment status; use `candidate`, `initial`, `final`, or `initial_final` for role; and set `frontier=true` only for recorded method membership. Empty measures and non-valid rows do not enter plots. Never write an analyst-derived curve back as method frontier membership.
+Each row is one assessment of the chosen comparable measure. The `candidate` field must use the exact stable identity defined by inspection, never a display alias. Preserve repeated assessments, then add one metric-empty row for every state without that measure. Use `valid`, `partial`, `invalid`, or `unevaluated` for assessment status; use `candidate`, `initial`, `final`, or `initial_final` for role; and set `frontier=true` only for recorded method membership. Empty measures and non-valid rows do not enter plots. Never write an analyst-derived curve back as method frontier membership.
 
 ## Report and plots
 
