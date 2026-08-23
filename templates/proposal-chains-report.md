@@ -6,7 +6,7 @@ Keep the contract headings `Overview`, `Key concepts`, `Overall analysis`, `Prop
 
 ### 1.1 Scope and decision boundary
 
-Explain the task, optimizer type, evaluation boundaries, included searches, in-scope candidate/output domains, excluded control-only domains, and source alias. State which states were created or updated inside the analyzed search and which externally created states were excluded. Include initial population members when the search created them.
+Explain the task, optimizer type, evaluation boundaries, included searches, in-scope candidate/output domains, excluded control-only domains, and source alias. State which states were created or updated inside the analyzed search and which externally created states were excluded. Include initial population members when the search created them. If unresolved workspace artifacts are retained for complete coverage, distinguish them from formally submitted proposals and quantify them here.
 
 ### 1.2 Decision visibility
 

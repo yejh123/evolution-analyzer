@@ -19,7 +19,7 @@ State which runs, artifacts, and code are included, what inspection will and wil
 
 ### 2.1 Version identity and search units
 
-Define each version domain, candidate or output artifact, optimizer-control state, identity, aliases, initial state, retained state, search-unit connection rule, and selected-output terms used later. State which domains enter downstream candidate inventories.
+Define each version domain, candidate or output artifact, optimizer-control state, identity, aliases, initial state, retained state, search-unit connection rule, and selected-output terms used later. Distinguish materialized workspace artifacts, search-created candidates, formally submitted proposals, assessed states, and selected outputs when the artifacts expose those boundaries. State which domains enter downstream candidate inventories.
 
 ### 2.2 Order and lifecycle
 

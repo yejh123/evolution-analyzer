@@ -11,7 +11,7 @@ Read `<output>/inspection.md` and `<output>/performance.md`, then reconstruct ho
 
 Here, optimizer means any agent, mutation operator, search algorithm, or human process that generates or updates candidates.
 
-Write `<output>/proposal-chains.md`, `<output>/assets/proposal-records.jsonl`, `<output>/assets/proposal-chains.csv`, and English maps. Create one record for every resulting in-search candidate state, including search-created initial populations. Exclude pre-existing inputs and decisions that produced no candidate, but discuss consequential no-output decisions in the report. Validate JSONL with [proposal-record.schema.json](../../schemas/proposal-record.schema.json) and follow [proposal-chains-report.md](../../templates/proposal-chains-report.md).
+Write `<output>/proposal-chains.md`, `<output>/assets/proposal-records.jsonl`, `<output>/assets/proposal-chains.csv`, and English maps. Create one record for every search-created candidate state, including search-created initial populations. Formal submission, assessment, retention, and selection are later lifecycle boundaries, not requirements for inclusion. If a search-local artifact cannot be tied to a generation or adoption decision, retain it only when needed for complete candidate-domain coverage, mark unavailable decision-time stages `not_identifiable`, and do not call it a formal proposal or infer a mechanism from its name. Exclude pre-existing inputs and decisions that produced no candidate, but discuss consequential no-output decisions in the report. Validate JSONL with [proposal-record.schema.json](../../schemas/proposal-record.schema.json) and follow [proposal-chains-report.md](../../templates/proposal-chains-report.md).
 
 ## Five-stage chain
 

@@ -14,6 +14,7 @@ Open with the top-level headings `Overview` and `Key concepts` in that order and
 ## Analysis model
 
 - A **version** is the finest recoverable evolved state, whether materialized, checkpoint-only, or event-only. Source code is optional.
+- A materialized artifact is not automatically a submitted candidate. Distinguish search-created candidate states, formally submitted proposals, assessed states, retained states, and selected outputs. A directory name alone proves only that the artifact exists.
 - A **search unit** is a causally connected component of version production, retained state, assessment feedback, and selection. Resume connected state across processes, sessions, populations, or islands; do not merge independent trials because they share a seed or label.
 - Separate candidate or output domains from optimizer-control state. Downstream inventories exclude control-only state unless it is also a candidate or selected output, or the user requests its evolution.
 - Use content or the strongest stable recorded identity. Keep aliases separate and disclose unresolved collisions.
@@ -23,7 +24,7 @@ Open with the top-level headings `Overview` and `Key concepts` in that order and
 
 Start with a shallow inventory, then inspect structured files, events, checkpoints, summaries, and selected-output references. Read implementation code only when needed to explain nominal behavior. Artifacts establish what happened; code can only explain what should happen.
 
-Recover every evidenced version, search-unit connection, transition, resume, assessment protocol, retained set, termination, and selected output. Define each assessment by subject, workload or slice, metric, direction, repetitions, optimizer visibility, validity boundary, and selection use. Do not assume named data stages, candidate directories, one selected output, or a frontier. Use "method frontier" only when the method defines one.
+Recover every evidenced version, search-unit connection, transition, resume, assessment protocol, retained set, termination, and selected output. Tie candidate status to a generation, adoption, assessment, retention, or selection record when possible. Keep search-local artifacts with no such record visible as unresolved workspace artifacts, but do not assign them proposal intent or mechanism. Define each assessment by subject, workload or slice, metric, direction, repetitions, optimizer visibility, validity boundary, and selection use. Do not assume named data stages, candidate directories, one selected output, or a frontier. Use "method frontier" only when the method defines one.
 
 Explain nominal transitions before observed deviations. For each transition, identify its input, action, output, and next consumer. Keep search status separate from version assessment status.
 
