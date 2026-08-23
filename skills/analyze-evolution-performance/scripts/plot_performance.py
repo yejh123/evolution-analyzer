@@ -62,6 +62,18 @@ class PerformanceDataset:
     display_coordinates_by_run: dict[str, tuple[int, ...]]
 
 
+@dataclass(frozen=True)
+class CandidateObservationMetadata:
+    """Identity and categorical fields shared by one CSV observation row."""
+
+    run: str
+    candidate: str
+    iteration: int
+    status: str
+    role: str
+    is_frontier: bool
+
+
 def _parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Render evolution performance charts.")
     parser.add_argument("--input", required=True, type=Path)
@@ -82,70 +94,111 @@ def _parse_arguments() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _read_dataset(input_path: Path) -> PerformanceDataset:
+def _parse_observation_metadata(
+    row: dict[str, str], *, row_number: int
+) -> CandidateObservationMetadata:
+    run = row["run"].strip()
+    candidate = row["candidate"].strip()
+    status = row["status"].strip().lower()
+    role = row["role"].strip().lower()
+    frontier_value = row["frontier"].strip().lower()
+    if not run or not candidate:
+        raise ValueError(f"Row {row_number} must name both run and candidate.")
+    if status not in VALID_STATUSES:
+        raise ValueError(f"Row {row_number} has invalid status: {status!r}.")
+    if role not in VALID_ROLES:
+        raise ValueError(f"Row {row_number} has invalid role: {role!r}.")
+    if frontier_value not in {"true", "false"}:
+        raise ValueError(f"Row {row_number} has invalid frontier value.")
+    try:
+        iteration = int(row["iteration"])
+    except ValueError as error:
+        raise ValueError(f"Row {row_number} has invalid iteration.") from error
+    if iteration < 0:
+        raise ValueError(f"Row {row_number} has invalid iteration.")
+    return CandidateObservationMetadata(
+        run=run,
+        candidate=candidate,
+        iteration=iteration,
+        status=status,
+        role=role,
+        is_frontier=frontier_value == "true",
+    )
+
+
+def _parse_candidate_point(
+    row: dict[str, str],
+    metadata: CandidateObservationMetadata,
+    *,
+    row_number: int,
+) -> CandidatePoint | None:
+    if metadata.status != "valid":
+        return None
+    try:
+        performance = float(row["performance"])
+        cost = float(row["cost"]) if row["cost"].strip() else None
+    except ValueError as error:
+        raise ValueError(f"Row {row_number} has invalid numeric values.") from error
+    has_non_finite_value = not math.isfinite(performance) or (
+        cost is not None and not math.isfinite(cost)
+    )
+    if has_non_finite_value:
+        raise ValueError(f"Row {row_number} has invalid numeric values.")
+    return CandidatePoint(
+        run=metadata.run,
+        iteration=metadata.iteration,
+        performance=performance,
+        cost=cost,
+        role=metadata.role,
+        is_frontier=metadata.is_frontier,
+    )
+
+
+def _read_csv_rows(input_path: Path) -> list[dict[str, str]]:
     if not input_path.is_file():
         raise FileNotFoundError(f"Candidate metrics CSV does not exist: {input_path}")
-    candidate_points: list[CandidatePoint] = []
-    candidate_coordinates: dict[tuple[str, str], int] = {}
-    coordinates_by_run: dict[str, set[int]] = defaultdict(set)
     with input_path.open(encoding="utf-8", newline="") as input_file:
         reader = csv.DictReader(input_file)
         if tuple(reader.fieldnames or ()) != CSV_COLUMNS:
             raise ValueError(f"CSV header must be: {','.join(CSV_COLUMNS)}")
-        for row_number, row in enumerate(reader, start=2):
-            status = row["status"].strip().lower()
-            role = row["role"].strip().lower()
-            run = row["run"].strip()
-            candidate = row["candidate"].strip()
-            if status not in VALID_STATUSES:
-                raise ValueError(f"Row {row_number} has invalid status: {status!r}.")
-            if role not in VALID_ROLES:
-                raise ValueError(f"Row {row_number} has invalid role: {role!r}.")
-            if not run or not candidate:
-                raise ValueError(f"Row {row_number} must name both run and candidate.")
-            try:
-                iteration = int(row["iteration"])
-            except ValueError as error:
-                raise ValueError(f"Row {row_number} has invalid iteration.") from error
-            if iteration < 0:
-                raise ValueError(f"Row {row_number} has invalid iteration.")
-            candidate_key = (run, candidate)
-            previous_iteration = candidate_coordinates.setdefault(
-                candidate_key,
-                iteration,
-            )
-            if iteration != previous_iteration:
-                raise ValueError(
-                    f"Rows for {run}/{candidate} use different display coordinates."
-                )
-            coordinates_by_run[run].add(iteration)
-            frontier_value = row["frontier"].strip().lower()
-            if frontier_value not in {"true", "false"}:
-                raise ValueError(f"Row {row_number} has invalid frontier value.")
-            if status != "valid":
-                continue
-            try:
-                performance = float(row["performance"])
-                cost = float(row["cost"]) if row["cost"].strip() else None
-            except ValueError as error:
-                raise ValueError(
-                    f"Row {row_number} has invalid numeric values."
-                ) from error
-            has_non_finite_value = not math.isfinite(performance) or (
-                cost is not None and not math.isfinite(cost)
-            )
-            if has_non_finite_value:
-                raise ValueError(f"Row {row_number} has invalid numeric values.")
-            candidate_points.append(
-                CandidatePoint(
-                    run=run,
-                    iteration=iteration,
-                    performance=performance,
-                    cost=cost,
-                    role=role,
-                    is_frontier=frontier_value == "true",
-                )
-            )
+        return list(reader)
+
+
+def _record_candidate_coordinate(
+    candidate_coordinates: dict[tuple[str, str], int],
+    metadata: CandidateObservationMetadata,
+) -> None:
+    candidate_key = (metadata.run, metadata.candidate)
+    previous_iteration = candidate_coordinates.setdefault(
+        candidate_key,
+        metadata.iteration,
+    )
+    if metadata.iteration != previous_iteration:
+        raise ValueError(
+            f"Rows for {metadata.run}/{metadata.candidate} use different display "
+            "coordinates."
+        )
+
+
+def _read_dataset(input_path: Path) -> PerformanceDataset:
+    rows = _read_csv_rows(input_path)
+    candidate_points: list[CandidatePoint] = []
+    candidate_coordinates: dict[tuple[str, str], int] = {}
+    coordinates_by_run: dict[str, set[int]] = defaultdict(set)
+    for row_number, row in enumerate(rows, start=2):
+        metadata = _parse_observation_metadata(row=row, row_number=row_number)
+        _record_candidate_coordinate(
+            candidate_coordinates=candidate_coordinates,
+            metadata=metadata,
+        )
+        coordinates_by_run[metadata.run].add(metadata.iteration)
+        candidate_point = _parse_candidate_point(
+            row=row,
+            metadata=metadata,
+            row_number=row_number,
+        )
+        if candidate_point is not None:
+            candidate_points.append(candidate_point)
     if not candidate_points:
         raise ValueError("No valid candidate has plottable performance.")
     return PerformanceDataset(

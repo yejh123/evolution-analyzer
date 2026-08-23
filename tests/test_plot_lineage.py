@@ -226,76 +226,6 @@ class LineagePlotTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "duplicate display alias"):
                 LINEAGE_MODULE._load_graph(nodes_path, edges_path)
 
-    def test_legacy_dev_percentage_header_remains_readable(self) -> None:
-        """The previous node contract must normalize to the generic metric field."""
-        with TemporaryDirectory() as temporary_directory:
-            directory_path = Path(temporary_directory)
-            nodes_path = directory_path / "nodes.csv"
-            edges_path = directory_path / "edges.csv"
-            _write_rows(
-                nodes_path,
-                LINEAGE_MODULE.LEGACY_NODE_COLUMNS,
-                [
-                    {
-                        "run": RUN_ID,
-                        "candidate": "seed",
-                        "iteration": "0",
-                        "status": "seed",
-                        "label": "Initial version",
-                        "dev_performance_pct": "50",
-                    }
-                ],
-            )
-            _write_rows(edges_path, LINEAGE_MODULE.EDGE_COLUMNS, [])
-
-            nodes, _, _ = LINEAGE_MODULE._load_graph(nodes_path, edges_path)
-
-        self.assertEqual(nodes[0]["primary_metric"], "50")
-        self.assertNotIn("dev_performance_pct", nodes[0])
-        self.assertEqual(nodes[0]["display_alias"], "seed")
-        self.assertEqual(nodes[0]["assessment_status"], "valid")
-        self.assertEqual(nodes[0]["role"], "initial")
-        self.assertEqual(nodes[0]["frontier"], "false")
-
-    def test_legacy_generic_metric_header_has_deterministic_mapping(self) -> None:
-        """Every combined legacy status must map to fixed orthogonal fields."""
-        legacy_statuses = list(LINEAGE_MODULE.LEGACY_STATUS_DIMENSIONS)
-        with TemporaryDirectory() as temporary_directory:
-            directory_path = Path(temporary_directory)
-            nodes_path = directory_path / "nodes.csv"
-            edges_path = directory_path / "edges.csv"
-            _write_rows(
-                nodes_path,
-                LINEAGE_MODULE.LEGACY_PRIMARY_METRIC_NODE_COLUMNS,
-                [
-                    {
-                        "run": RUN_ID,
-                        "candidate": f"legacy-{status}",
-                        "iteration": str(iteration),
-                        "status": status,
-                        "label": status,
-                        "primary_metric": "1",
-                    }
-                    for iteration, status in enumerate(legacy_statuses)
-                ],
-            )
-            _write_rows(edges_path, LINEAGE_MODULE.EDGE_COLUMNS, [])
-
-            nodes, _, _ = LINEAGE_MODULE._load_graph(nodes_path, edges_path)
-
-        dimensions_by_status = {
-            status: (
-                node["assessment_status"],
-                node["role"],
-                node["frontier"],
-            )
-            for status, node in zip(legacy_statuses, nodes, strict=True)
-        }
-        self.assertEqual(
-            dimensions_by_status,
-            LINEAGE_MODULE.LEGACY_STATUS_DIMENSIONS,
-        )
-
     def test_multiple_disconnected_initials_keep_distinct_positions(self) -> None:
         """Centering must not collapse multiple disconnected initial nodes."""
         nodes = [
@@ -358,7 +288,6 @@ class LineagePlotTest(unittest.TestCase):
                 positions=positions,
                 uses_compact_labels=True,
                 metric_label="Score",
-                metric_suffix="",
                 context_details=context_details,
             )
             rendered_labels = [label.get_text() for label in axes.texts]
@@ -444,7 +373,6 @@ class LineagePlotTest(unittest.TestCase):
                 output_path=output_path,
                 subtitle=RUN_ID,
                 metric_label="Reward",
-                metric_suffix="",
                 max_nodes_per_page=LINEAGE_MODULE.DEFAULT_MAX_NODES_PER_PAGE,
                 max_iteration_span=LINEAGE_MODULE.DEFAULT_MAX_ITERATION_SPAN,
             )

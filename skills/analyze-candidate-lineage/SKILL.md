@@ -33,7 +33,7 @@ Node CSV:
 run,candidate,display_alias,iteration,assessment_status,role,frontier,label,primary_metric
 ```
 
-Keep assessment, selection, and frontier orthogonal. `assessment_status` is `valid`, `partial`, `invalid`, or `unevaluated`; `role` is `candidate`, `initial`, `final`, or `initial_final`; `frontier` is Boolean. `primary_metric` is a finite report-defined display summary or empty. Reuse inspection's candidate display coordinate, preserve every raw assessment in the performance CSV, and state the summary rule for repeated assessments.
+Keep assessment, selection, and frontier orthogonal. `assessment_status` is `valid`, `partial`, `invalid`, or `unevaluated`; `role` is `candidate`, `initial`, `final`, or `initial_final`; `frontier` is Boolean. `primary_metric` reuses the performance report's chosen measure and unit as a finite display summary or stays empty. Reuse inspection's candidate display coordinate, preserve every raw assessment in the performance CSV, and state the summary rule for repeated assessments.
 
 Edge CSV:
 

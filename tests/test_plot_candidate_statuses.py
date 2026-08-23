@@ -163,7 +163,6 @@ class CandidateStatusPlotTest(unittest.TestCase):
                 output_path=output_path,
                 subtitle="Orthogonal states",
                 metric_label="Score",
-                metric_suffix="",
                 max_nodes_per_page=LINEAGE_MODULE.DEFAULT_MAX_NODES_PER_PAGE,
                 max_iteration_span=LINEAGE_MODULE.DEFAULT_MAX_ITERATION_SPAN,
             )

@@ -32,19 +32,6 @@ NODE_COLUMNS = (
     "label",
     "primary_metric",
 )
-LEGACY_PRIMARY_METRIC_NODE_COLUMNS = (
-    "run",
-    "candidate",
-    "iteration",
-    "status",
-    "label",
-    "primary_metric",
-)
-LEGACY_DEV_NODE_COLUMNS = (
-    *LEGACY_PRIMARY_METRIC_NODE_COLUMNS[:-1],
-    "dev_performance_pct",
-)
-LEGACY_NODE_COLUMNS = LEGACY_DEV_NODE_COLUMNS
 EDGE_COLUMNS = ("run", "source", "target", "relation", "confidence")
 RELATION_STYLES = {
     "implementation_base": ("#3474D4", "-", "Implementation base"),
@@ -62,15 +49,6 @@ ROLE_STYLES = {
     "initial": ("s", "Initial"),
     "final": ("D", "Selected output"),
     "initial_final": ("*", "Initial and selected"),
-}
-LEGACY_STATUS_DIMENSIONS = {
-    "seed": ("valid", "initial", "false"),
-    "unevaluated": ("unevaluated", "candidate", "false"),
-    "invalid": ("invalid", "candidate", "false"),
-    "partial": ("partial", "candidate", "false"),
-    "evaluated": ("valid", "candidate", "false"),
-    "frontier": ("valid", "candidate", "true"),
-    "final": ("valid", "final", "false"),
 }
 FRONTIER_VALUES = {"true", "false"}
 CONFIDENCE_STYLES = {"high": (3.0, 0.95), "medium": (2.2, 0.68)}
@@ -102,9 +80,6 @@ DEFAULT_MAX_NODES_PER_PAGE = 24
 DEFAULT_MAX_ITERATION_SPAN = 12
 CONTEXT_ITERATION_OFFSET = 1
 PAGE_NUMBER_WIDTH = 2
-GENERIC_METRIC_LABEL = "Metric"
-LEGACY_METRIC_LABEL = "Dev"
-LEGACY_METRIC_SUFFIX = "%"
 CONTEXT_SUBTITLE = "Off-page sources repeated at left"
 OFF_PAGE_TICK_LABEL = "Off-page"
 FRONTIER_RING_COLOR = "#27835A"
@@ -123,7 +98,7 @@ def _parse_arguments() -> argparse.Namespace:
     parser.add_argument("--edges", required=True, type=Path)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--subtitle", default=None)
-    parser.add_argument("--metric-label", default=None)
+    parser.add_argument("--metric-label", required=True)
     parser.add_argument(
         "--max-nodes-per-page",
         default=DEFAULT_MAX_NODES_PER_PAGE,
@@ -147,67 +122,9 @@ def _read_csv(csv_path: Path, columns: tuple[str, ...]) -> list[CsvRow]:
         return list(reader)
 
 
-def _read_nodes_csv(csv_path: Path) -> tuple[list[CsvRow], bool]:
-    if not csv_path.is_file():
-        raise FileNotFoundError(f"CSV file does not exist: {csv_path}")
-    with csv_path.open(encoding="utf-8", newline="") as csv_file:
-        reader = csv.DictReader(csv_file)
-        fieldnames = tuple(reader.fieldnames or ())
-        supported_headers = (
-            NODE_COLUMNS,
-            LEGACY_PRIMARY_METRIC_NODE_COLUMNS,
-            LEGACY_DEV_NODE_COLUMNS,
-        )
-        if fieldnames not in supported_headers:
-            raise ValueError(f"Node CSV header must be: {','.join(NODE_COLUMNS)}")
-        uses_legacy_metric = fieldnames == LEGACY_DEV_NODE_COLUMNS
-        raw_nodes = list(reader)
-    if fieldnames == NODE_COLUMNS:
-        return raw_nodes, uses_legacy_metric
-
-    nodes = [
-        _normalize_legacy_node(
-            node=node,
-            uses_legacy_metric=uses_legacy_metric,
-            row_number=row_number,
-        )
-        for row_number, node in enumerate(raw_nodes, start=2)
-    ]
-    return nodes, uses_legacy_metric
-
-
-def _normalize_legacy_node(
-    *,
-    node: CsvRow,
-    uses_legacy_metric: bool,
-    row_number: int,
-) -> CsvRow:
-    status = node["status"]
-    if status not in LEGACY_STATUS_DIMENSIONS:
-        raise ValueError(f"Legacy node row {row_number} has invalid status: {status}")
-    assessment_status, role, frontier = LEGACY_STATUS_DIMENSIONS[status]
-    metric_column = "dev_performance_pct" if uses_legacy_metric else "primary_metric"
-    return {
-        "run": node["run"],
-        "candidate": node["candidate"],
-        "display_alias": node["candidate"],
-        "iteration": node["iteration"],
-        "assessment_status": assessment_status,
-        "role": role,
-        "frontier": frontier,
-        "label": node["label"],
-        "primary_metric": node[metric_column],
-    }
-
-
-def _load_graph(
-    nodes_path: Path, edges_path: Path
-) -> tuple[list[CsvRow], list[CsvRow], str]:
-    nodes, uses_legacy_metric = _read_nodes_csv(nodes_path)
-    edges = _read_csv(edges_path, EDGE_COLUMNS)
+def _validate_nodes(nodes: list[CsvRow]) -> tuple[str, set[str]]:
     if not nodes:
         raise ValueError("Node CSV is empty.")
-
     runs = {node["run"] for node in nodes}
     if len(runs) != 1:
         raise ValueError("Each lineage graph must contain exactly one run.")
@@ -215,46 +132,52 @@ def _load_graph(
     candidates: set[str] = set()
     display_aliases: set[str] = set()
     for row_number, node in enumerate(nodes, start=2):
-        candidate = node["candidate"]
-        display_alias = node["display_alias"]
-        if not candidate or candidate in candidates:
-            raise ValueError(
-                f"Node row {row_number} has an empty or duplicate candidate."
-            )
-        if not display_alias or display_alias in display_aliases:
-            raise ValueError(
-                f"Node row {row_number} has an empty or duplicate display alias."
-            )
-        if not node["label"]:
-            raise ValueError(f"Node row {row_number} has an empty label.")
-        candidates.add(candidate)
-        display_aliases.add(display_alias)
-        try:
-            iteration = int(node["iteration"])
-            primary_metric = (
-                float(node["primary_metric"]) if node["primary_metric"] else None
-            )
-        except ValueError as error:
-            raise ValueError(
-                f"Node row {row_number} has invalid numeric data."
-            ) from error
-        if iteration < 0:
-            raise ValueError(f"Node row {row_number} has a negative iteration.")
-        if node["assessment_status"] not in ASSESSMENT_STYLES:
-            raise ValueError(f"Node row {row_number} has invalid assessment status.")
-        if node["role"] not in ROLE_STYLES:
-            raise ValueError(f"Node row {row_number} has invalid role.")
-        if node["frontier"] not in FRONTIER_VALUES:
-            raise ValueError(f"Node row {row_number} has invalid frontier value.")
-        if primary_metric is not None and not math.isfinite(primary_metric):
-            raise ValueError(f"Node row {row_number} has a non-finite metric.")
-        if (
-            uses_legacy_metric
-            and primary_metric is not None
-            and not 0 <= primary_metric <= 100
-        ):
-            raise ValueError(f"Node row {row_number} has invalid Dev performance.")
+        _validate_node(
+            node=node,
+            row_number=row_number,
+            candidates=candidates,
+            display_aliases=display_aliases,
+        )
+    return run, candidates
 
+
+def _validate_node(
+    *,
+    node: CsvRow,
+    row_number: int,
+    candidates: set[str],
+    display_aliases: set[str],
+) -> None:
+    candidate = node["candidate"]
+    display_alias = node["display_alias"]
+    if not candidate or candidate in candidates:
+        raise ValueError(f"Node row {row_number} has an empty or duplicate candidate.")
+    if not display_alias or display_alias in display_aliases:
+        raise ValueError(
+            f"Node row {row_number} has an empty or duplicate display alias."
+        )
+    if not node["label"]:
+        raise ValueError(f"Node row {row_number} has an empty label.")
+    try:
+        iteration = int(node["iteration"])
+        metric = float(node["primary_metric"]) if node["primary_metric"] else None
+    except ValueError as error:
+        raise ValueError(f"Node row {row_number} has invalid numeric data.") from error
+    if iteration < 0:
+        raise ValueError(f"Node row {row_number} has a negative iteration.")
+    if node["assessment_status"] not in ASSESSMENT_STYLES:
+        raise ValueError(f"Node row {row_number} has invalid assessment status.")
+    if node["role"] not in ROLE_STYLES:
+        raise ValueError(f"Node row {row_number} has invalid role.")
+    if node["frontier"] not in FRONTIER_VALUES:
+        raise ValueError(f"Node row {row_number} has invalid frontier value.")
+    if metric is not None and not math.isfinite(metric):
+        raise ValueError(f"Node row {row_number} has a non-finite metric.")
+    candidates.add(candidate)
+    display_aliases.add(display_alias)
+
+
+def _validate_edges(edges: list[CsvRow], *, run: str, candidates: set[str]) -> None:
     relation_keys: set[tuple[str, str, str]] = set()
     for row_number, edge in enumerate(edges, start=2):
         if (
@@ -279,6 +202,15 @@ def _load_graph(
                 f"{edge['source']} -> {edge['target']} ({edge['relation']})"
             )
         relation_keys.add(relation_key)
+
+
+def _load_graph(
+    nodes_path: Path, edges_path: Path
+) -> tuple[list[CsvRow], list[CsvRow], str]:
+    nodes = _read_csv(nodes_path, NODE_COLUMNS)
+    edges = _read_csv(edges_path, EDGE_COLUMNS)
+    run, candidates = _validate_nodes(nodes)
+    _validate_edges(edges=edges, run=run, candidates=candidates)
     return nodes, edges, run
 
 
@@ -525,10 +457,10 @@ def _center_single_disconnected_initial(
     return centered_positions
 
 
-def _format_metric(metric: str, suffix: str, *, precision: int) -> str:
+def _format_metric(metric: str, *, precision: int) -> str:
     if not metric:
         return "N/A"
-    return f"{float(metric):.{precision}g}{suffix}"
+    return f"{float(metric):.{precision}g}"
 
 
 def _draw_edges(
@@ -651,7 +583,6 @@ def _draw_nodes(
     *,
     uses_compact_labels: bool,
     metric_label: str,
-    metric_suffix: str,
     context_details: dict[str, tuple[int, int]],
 ) -> None:
     branch_counts = Counter(
@@ -664,7 +595,7 @@ def _draw_nodes(
         marker, _ = ROLE_STYLES[node["role"]]
         face_color, edge_color, _ = ASSESSMENT_STYLES[node["assessment_status"]]
         primary_metric = node["primary_metric"]
-        full_metric = _format_metric(primary_metric, metric_suffix, precision=4)
+        full_metric = _format_metric(primary_metric, precision=4)
         metric_text = f"{metric_label} {full_metric}"
         node_size = COMPACT_NODE_SIZE if uses_compact_labels else NODE_SIZE
         if node["frontier"] == "true":
@@ -689,7 +620,7 @@ def _draw_nodes(
             zorder=3,
         )
         if uses_compact_labels:
-            compact_metric = _format_metric(primary_metric, metric_suffix, precision=3)
+            compact_metric = _format_metric(primary_metric, precision=3)
             context_detail = context_details.get(candidate)
             context_text = (
                 f"\npage {context_detail[1]}, display {context_detail[0]}"
@@ -848,7 +779,6 @@ def _render_page(
     output_path: Path,
     subtitle: str,
     metric_label: str,
-    metric_suffix: str,
     page_number: int,
     page_count: int,
 ) -> None:
@@ -889,7 +819,6 @@ def _render_page(
         positions=positions,
         uses_compact_labels=uses_compact_labels,
         metric_label=metric_label,
-        metric_suffix=metric_suffix,
         context_details=context_details,
     )
     page_subtitle = subtitle
@@ -928,7 +857,6 @@ def _render_graph(
     output_path: Path,
     subtitle: str,
     metric_label: str,
-    metric_suffix: str,
     max_nodes_per_page: int,
     max_iteration_span: int,
 ) -> list[Path]:
@@ -958,7 +886,6 @@ def _render_graph(
             output_path=page_output_path,
             subtitle=subtitle,
             metric_label=metric_label,
-            metric_suffix=metric_suffix,
             page_number=page_number,
             page_count=len(pages),
         )
@@ -970,23 +897,13 @@ def main() -> None:
     """Read lineage CSV files and render one run's graph pages."""
 
     arguments = _parse_arguments()
-    _, uses_legacy_metric = _read_nodes_csv(arguments.nodes)
     nodes, edges, run = _load_graph(arguments.nodes, arguments.edges)
-    metric_label = arguments.metric_label or (
-        LEGACY_METRIC_LABEL if uses_legacy_metric else GENERIC_METRIC_LABEL
-    )
-    metric_suffix = (
-        LEGACY_METRIC_SUFFIX
-        if uses_legacy_metric and arguments.metric_label is None
-        else ""
-    )
     output_paths = _render_graph(
         nodes=nodes,
         edges=edges,
         output_path=arguments.output,
         subtitle=arguments.subtitle or run,
-        metric_label=metric_label,
-        metric_suffix=metric_suffix,
+        metric_label=arguments.metric_label,
         max_nodes_per_page=arguments.max_nodes_per_page,
         max_iteration_span=arguments.max_iteration_span,
     )

@@ -182,6 +182,44 @@ class SchemaContractTest(unittest.TestCase):
         ]
         self.assertEqual(record_keys, proposal_keys)
 
+    def test_example_reports_share_candidate_coordinates(self) -> None:
+        """All analysis stages must reuse one candidate identity and coordinate map."""
+        performance_rows = load_csv_file(
+            EXAMPLE_ASSET_DIRECTORY / "performance-points.csv"
+        )
+        lineage_rows = load_csv_file(EXAMPLE_ASSET_DIRECTORY / "lineage-nodes.csv")
+        proposal_rows = load_csv_file(EXAMPLE_ASSET_DIRECTORY / "proposal-chains.csv")
+
+        lineage_coordinates = {
+            (row["run"], row["candidate"]): row["iteration"] for row in lineage_rows
+        }
+        performance_coordinates = {
+            (row["run"], row["candidate"]): row["iteration"] for row in performance_rows
+        }
+        proposal_coordinates = {
+            (row["run"], row["candidate"]): row["iteration"] for row in proposal_rows
+        }
+
+        self.assertEqual(performance_coordinates, lineage_coordinates)
+        self.assertEqual(
+            proposal_coordinates,
+            {
+                candidate_key: lineage_coordinates[candidate_key]
+                for candidate_key in proposal_coordinates
+            },
+        )
+        valid_performance = {
+            (row["run"], row["candidate"]): float(cast(str, row["performance"]))
+            for row in performance_rows
+            if row["status"] == "valid"
+        }
+        lineage_metrics = {
+            (row["run"], row["candidate"]): float(cast(str, row["primary_metric"]))
+            for row in lineage_rows
+            if row["primary_metric"]
+        }
+        self.assertEqual(valid_performance, lineage_metrics)
+
 
 if __name__ == "__main__":
     unittest.main()

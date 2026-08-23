@@ -366,24 +366,24 @@ def build_page_path(output_path: Path, page_number: int, page_count: int) -> Pat
     )
 
 
-def render_page(
-    proposal_rows: list[CsvRow],
-    run_alias: str,
-    output_path: Path,
-    *,
-    subtitle: str | None,
-    first_candidate_number: int,
-    total_candidate_count: int,
-) -> None:
-    """Render one readable page of a run-level proposal-chain map."""
-    figure_height = HEADER_HEIGHT + FOOTER_HEIGHT + len(proposal_rows) * ROW_GAP
-    top_row_y = figure_height - HEADER_HEIGHT
+def create_page_canvas(*, figure_height: float) -> tuple[plt.Figure, Axes]:
+    """Create and configure a blank proposal-chain page."""
     figure, axes = plt.subplots(figsize=(FIGURE_WIDTH, figure_height))
     figure.patch.set_facecolor(BACKGROUND_COLOR)
     axes.set_facecolor(BACKGROUND_COLOR)
     axes.set_xlim(CANVAS_LEFT, CANVAS_RIGHT)
     axes.set_ylim(CANVAS_BOTTOM, figure_height)
     axes.axis("off")
+    return figure, axes
+
+
+def add_page_title(
+    axes: Axes,
+    *,
+    figure_height: float,
+    subtitle: str,
+) -> None:
+    """Draw the page title and its run or pagination subtitle."""
     axes.text(
         TITLE_X_POSITION,
         figure_height - 0.35,
@@ -394,42 +394,49 @@ def render_page(
         fontweight="bold",
         color=PRIMARY_TEXT_COLOR,
     )
-    subtitle_prefix = subtitle or run_alias
     axes.text(
         TITLE_X_POSITION,
         figure_height - 1.25,
-        (
-            subtitle_prefix
-            if len(proposal_rows) == total_candidate_count
-            else (
-                f"{subtitle_prefix} | rows {first_candidate_number}"
-                f"-{first_candidate_number + len(proposal_rows) - 1}"
-                f" of {total_candidate_count}"
-            )
-        ),
+        subtitle,
         ha="left",
         va="top",
         fontsize=18,
         color=SECONDARY_TEXT_COLOR,
     )
-    add_headers(axes=axes, top_row_y=top_row_y)
-    axes.plot(
-        [ANALYST_DIVIDER_X_POSITION, ANALYST_DIVIDER_X_POSITION],
-        [1.2, top_row_y + 1.75],
-        color=DIVIDER_COLOR,
-        linewidth=1.6,
-        linestyle=(0, (4, 4)),
+
+
+def build_page_subtitle(
+    *,
+    subtitle: str | None,
+    run_alias: str,
+    first_candidate_number: int,
+    page_candidate_count: int,
+    total_candidate_count: int,
+) -> str:
+    """Return a concise run and pagination label."""
+    subtitle_prefix = subtitle or run_alias
+    if page_candidate_count == total_candidate_count:
+        return subtitle_prefix
+    last_candidate_number = first_candidate_number + page_candidate_count - 1
+    return (
+        f"{subtitle_prefix} | rows {first_candidate_number}"
+        f"-{last_candidate_number} of {total_candidate_count}"
     )
 
+
+def add_proposal_rows(
+    axes: Axes,
+    *,
+    proposal_rows: list[CsvRow],
+    top_row_y: float,
+) -> None:
+    """Draw every candidate row and its six decision stages."""
     for row_index, proposal_row in enumerate(proposal_rows):
         y_position = top_row_y - row_index * ROW_GAP
         if row_index % 2 == 0:
             axes.add_patch(
                 FancyBboxPatch(
-                    (
-                        ROW_BACKGROUND_X_POSITION,
-                        y_position - ROW_BACKGROUND_HEIGHT / 2,
-                    ),
+                    (ROW_BACKGROUND_X_POSITION, y_position - ROW_BACKGROUND_HEIGHT / 2),
                     ROW_BACKGROUND_WIDTH,
                     ROW_BACKGROUND_HEIGHT,
                     boxstyle="round,pad=0.04,rounding_size=0.12",
@@ -442,11 +449,7 @@ def render_page(
             proposal_row=proposal_row,
             y_position=y_position,
         )
-        add_arrows(
-            axes=axes,
-            proposal_row=proposal_row,
-            y_position=y_position,
-        )
+        add_arrows(axes=axes, proposal_row=proposal_row, y_position=y_position)
         for stage in STAGES:
             add_stage_box(
                 axes=axes,
@@ -458,6 +461,37 @@ def render_page(
                 label=proposal_row[stage.key],
             )
 
+
+def render_page(
+    proposal_rows: list[CsvRow],
+    run_alias: str,
+    output_path: Path,
+    *,
+    subtitle: str | None,
+    first_candidate_number: int,
+    total_candidate_count: int,
+) -> None:
+    """Render one readable page of a run-level proposal-chain map."""
+    figure_height = HEADER_HEIGHT + FOOTER_HEIGHT + len(proposal_rows) * ROW_GAP
+    top_row_y = figure_height - HEADER_HEIGHT
+    figure, axes = create_page_canvas(figure_height=figure_height)
+    page_subtitle = build_page_subtitle(
+        subtitle=subtitle,
+        run_alias=run_alias,
+        first_candidate_number=first_candidate_number,
+        page_candidate_count=len(proposal_rows),
+        total_candidate_count=total_candidate_count,
+    )
+    add_page_title(axes=axes, figure_height=figure_height, subtitle=page_subtitle)
+    add_headers(axes=axes, top_row_y=top_row_y)
+    axes.plot(
+        [ANALYST_DIVIDER_X_POSITION, ANALYST_DIVIDER_X_POSITION],
+        [1.2, top_row_y + 1.75],
+        color=DIVIDER_COLOR,
+        linewidth=1.6,
+        linestyle=(0, (4, 4)),
+    )
+    add_proposal_rows(axes=axes, proposal_rows=proposal_rows, top_row_y=top_row_y)
     add_legend(axes=axes)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(
