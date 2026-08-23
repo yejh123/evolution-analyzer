@@ -8,7 +8,7 @@ Explain the task, shared-state run boundaries, candidate and selected-output dom
 
 ## 2. Key concepts
 
-Define version domains, candidate version, exact ID, display alias, implementation parent, other direct influence, unresolved root, relation taxonomy, confidence, run-local chronology, assessment status, selection role, frontier or population state when relevant, primary metric, and graph encoding.
+Define version domains, candidate version, exact ID, display alias, implementation parent, other direct influence, unresolved root, relation taxonomy, confidence, native chronology, stable candidate display coordinate, assessment status, selection role, frontier or population state when relevant, primary metric, and graph encoding. State when one pair carries multiple evidenced relations.
 
 Name the primary metric and define its direction, native scale, and candidate-level display-summary rule. If candidates have repeated assessments, explain the selected summary rule and confirm that the performance CSV retains every assessment observation.
 

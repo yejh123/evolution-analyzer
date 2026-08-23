@@ -9,7 +9,7 @@ description: Inspect unfamiliar meta-optimization artifacts, recover their local
 
 Inspect an unfamiliar source path and write `<output>/inspection.md` without modifying the source. Explain what evolved, how search state changed, how versions were assessed, and what was selected. Stop before performance comparison, lineage classification, or proposal reasoning.
 
-Use the requested report language. Preserve literal identifiers, schema values, and technical labels when translation would reduce traceability.
+Keep the top-level headings `Overview` and `Key concepts` in English for cross-report consistency. Use the requested language elsewhere, while preserving literal identifiers, schema values, and technical labels when translation would reduce traceability.
 
 ## Analysis model
 
@@ -17,7 +17,7 @@ Use the requested report language. Preserve literal identifiers, schema values, 
 - A **search unit** is a causally connected component of version production, retained state, assessment feedback, and selection. Resume connected state across processes, sessions, populations, or islands; do not merge independent trials because they share a seed or label.
 - Separate candidate or output domains from optimizer-control state. Downstream inventories exclude control-only state unless it is also a candidate or selected output, or the user requests its evolution.
 - Use content or the strongest stable recorded identity. Keep aliases separate and disclose unresolved collisions.
-- Preserve native order and partial order. Define a non-negative integer display coordinate for downstream outputs, but do not treat spacing or adjacency as causality.
+- Preserve native order and partial order separately from display order. Assign each version one non-negative integer display coordinate at first materialization; do not reset it across resumes, let one batch share a coordinate, and do not change it for repeated assessments. Spacing and adjacency are not causality.
 
 ## Discovery and reconstruction
 

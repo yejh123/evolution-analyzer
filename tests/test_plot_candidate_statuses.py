@@ -76,9 +76,19 @@ class CandidateStatusPlotTest(unittest.TestCase):
                     ]
                 )
 
-            candidate_points = PERFORMANCE_MODULE._read_points(csv_path)
+            performance_dataset = PERFORMANCE_MODULE._read_dataset(csv_path)
 
-        self.assertEqual(len(candidate_points), 1)
+        self.assertEqual(len(performance_dataset.candidate_points), 1)
+        self.assertEqual(
+            performance_dataset.display_coordinates_by_run,
+            {"seed0": (0, 1)},
+        )
+        self.assertEqual(
+            PERFORMANCE_MODULE._display_coordinate_bounds(
+                performance_dataset.display_coordinates_by_run
+            ),
+            (-0.25, 1.25),
+        )
 
     def test_lineage_reader_accepts_orthogonal_candidate_states(self) -> None:
         """Assessment, selection, and frontier states must combine independently."""

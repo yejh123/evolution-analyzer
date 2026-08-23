@@ -21,7 +21,7 @@ Define each version domain, candidate or output artifact, optimizer-control stat
 
 ### 2.2 Order and lifecycle
 
-Define native step, generation, batch, timestamp, or partial-order semantics; the integer display-coordinate mapping; assessment boundaries; resume state; and termination. State that the display coordinate does not imply causality.
+Define native step, generation, batch, timestamp, or partial-order semantics separately from the integer display coordinate. Give each version one coordinate at first materialization, never reset it across resumes, allow one batch to share a coordinate, and keep it unchanged for repeated assessments. State that the coordinate does not imply causality.
 
 ## 3. Experimental settings
 

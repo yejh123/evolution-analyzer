@@ -12,7 +12,7 @@ State the main result, selected-output cardinality and quality, cost tradeoff wh
 
 ## 2. Key concepts
 
-Define the finest recoverable version/state rule, native order and display coordinate, chosen comparable measure, other assessment protocols, aligned version cost, assessment validity, selected output, and repeated assessment. Define a method frontier only when recorded by the method; otherwise call an analyst-derived cost curve a non-dominated envelope. State metric directions and units.
+Define the finest recoverable version/state rule, native order, stable candidate display coordinate, chosen comparable measure, other assessment protocols, aligned version cost, assessment validity, selected output, and repeated assessment. Repeated observations of one state share its coordinate. Define a method frontier only when recorded by the method; otherwise call an analyst-derived cost curve a non-dominated envelope. State metric directions and units.
 
 ## 3. Experimental setup
 
@@ -44,7 +44,7 @@ Use conclusion-first paragraphs for patterns supported across comparable search 
 
 ![Performance over display coordinates](assets/performance-by-iteration.png)
 
-Explain native-order preservation, the integer display mapping, plot encoding, and observed progression. Do not infer causality from adjacency, spacing, or a topological ordering.
+Explain native-order preservation, the stable candidate display mapping, plot encoding, and observed progression. The axis retains coordinates of invalid and unevaluated states even though they are not performance points. Do not infer causality from adjacency, spacing, or a topological ordering.
 
 ### 5.3 Cost-performance tradeoff
 

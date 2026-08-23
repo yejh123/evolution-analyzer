@@ -169,6 +169,32 @@ class PerformancePlotContractTest(unittest.TestCase):
         self.assertEqual(selected_roles, ["final", "final"])
         self.assertEqual(unselected_roles, ["candidate"])
 
+    def test_repeated_assessments_share_candidate_coordinate(self) -> None:
+        """One exact state must not move when it is assessed again."""
+        with TemporaryDirectory() as temporary_directory:
+            csv_path = Path(temporary_directory) / "performance-points.csv"
+            with csv_path.open("w", encoding="utf-8", newline="") as csv_file:
+                writer = csv.DictWriter(csv_file, fieldnames=PLOT_MODULE.CSV_COLUMNS)
+                writer.writeheader()
+                writer.writerows(
+                    [
+                        {
+                            "run": "search-a",
+                            "candidate": "same-state",
+                            "iteration": iteration,
+                            "performance": performance,
+                            "cost": "",
+                            "status": "valid",
+                            "role": "final",
+                            "frontier": "false",
+                        }
+                        for iteration, performance in ((4, 0.8), (10, 0.6))
+                    ]
+                )
+
+            with self.assertRaisesRegex(ValueError, "different display coordinates"):
+                PLOT_MODULE._read_dataset(csv_path)
+
     def test_cost_chart_skips_runs_without_aligned_cost(self) -> None:
         """A costed search unit remains plottable beside an uncosted unit."""
         grouped_points = {

@@ -43,9 +43,9 @@ Use one chronological row per in-scope candidate:
 run,candidate,iteration,evidence,recorded_reason,mechanisms,outcome,next_response,analyst_critique,causal_support
 ```
 
-Keep every candidate in records, CSV, maps, and run tables. Use concise English map text and stable aliases. For long or low-observability runs, explain shared gaps once and add detailed cards only for the smallest set that establishes distinct reasoning patterns, feedback closures, strategy changes, consequential failures, selection decisions, or unusually informative outcomes.
+Keep every candidate in records, CSV, maps, and run tables. Reuse inspection's candidate display coordinate, even across resumes or repeated assessments. Use concise English map text and stable aliases. For long or low-observability runs, explain shared gaps once and add detailed cards only for the smallest set that establishes distinct reasoning patterns, feedback closures, strategy changes, consequential failures, selection decisions, or unusually informative outcomes.
 
-Write report prose in the requested language. Use conclusion-first analysis, separate optimizer claims from analyst judgment, and avoid repeated card scaffolding. Each selected card has one process paragraph, five concise stage bullets, and one critique paragraph.
+Keep `Overview` and `Key concepts` in English and use the requested language elsewhere. Use conclusion-first analysis, separate optimizer claims from analyst judgment, and avoid repeated card scaffolding. Each selected card has one process paragraph, five concise stage bullets, and one critique paragraph.
 
 ```bash
 python scripts/plot_proposal_chains.py --input <output>/assets/proposal-chains.csv --run <run-alias> --output <output>/assets/proposal-chain-map-<run-alias>.png --subtitle "<method> | <task> | <run alias>"
@@ -53,4 +53,4 @@ python scripts/plot_proposal_chains.py --input <output>/assets/proposal-chains.c
 
 Paginate long runs. `Not identifiable` breaks adjacent arrows so the map does not imply missing links.
 
-Before finishing, reconcile candidate coverage, stage timing, assertion status, causal support, records, maps, tables, cards, ordering, counts, and evidence limits with the source artifacts.
+Before finishing, reconcile candidate coverage, stage timing, display coordinates, assertion status, causal support, records, maps, tables, cards, ordering, counts, and evidence limits with the source artifacts and other analysis outputs.

@@ -1,6 +1,6 @@
 # Meta-Harness 在 xRouteBench/video 上的路由运行检查
 
-## 1. 概览
+## 1. Overview
 
 ### 1.1 实验与边界
 
@@ -15,7 +15,7 @@
 - `CODE`：`../efficient-harness-discovery`，只用于解释名义控制流。
 - JSON 使用 `#/field`，JSONL 使用 `#line=N`，代码使用 `:line`。
 
-## 2. 关键概念
+## 2. Key concepts
 
 ### 2.1 版本身份与搜索单元
 

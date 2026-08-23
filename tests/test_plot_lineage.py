@@ -132,6 +132,81 @@ class LineagePlotTest(unittest.TestCase):
         self.assertEqual(nodes[0]["primary_metric"], "-12.5")
         self.assertEqual(len(edges), 2)
 
+    def test_one_pair_can_have_multiple_evidenced_relations(self) -> None:
+        """Structural inheritance and corrective influence must coexist."""
+        with TemporaryDirectory() as temporary_directory:
+            directory_path = Path(temporary_directory)
+            nodes_path = directory_path / "nodes.csv"
+            edges_path = directory_path / "edges.csv"
+            _write_rows(
+                nodes_path,
+                LINEAGE_MODULE.NODE_COLUMNS,
+                [
+                    _node("source", display_alias="s", iteration=0),
+                    _node("target", display_alias="t", iteration=1),
+                ],
+            )
+            relation_rows = [
+                {
+                    "run": RUN_ID,
+                    "source": "source",
+                    "target": "target",
+                    "relation": relation,
+                    "confidence": "high",
+                }
+                for relation in ("implementation_base", "negative_example")
+            ]
+            _write_rows(edges_path, LINEAGE_MODULE.EDGE_COLUMNS, relation_rows)
+
+            _, edges, _ = LINEAGE_MODULE._load_graph(nodes_path, edges_path)
+
+        self.assertEqual(edges, relation_rows)
+        self.assertNotEqual(
+            LINEAGE_MODULE._edge_curve(
+                relation="implementation_base",
+                iteration_span=1,
+                source_position=(0.0, 0.0),
+            ),
+            LINEAGE_MODULE._edge_curve(
+                relation="negative_example",
+                iteration_span=1,
+                source_position=(0.0, 0.0),
+            ),
+        )
+
+    def test_duplicate_relation_for_one_pair_is_rejected(self) -> None:
+        """The same directed relation must not be emitted twice."""
+        with TemporaryDirectory() as temporary_directory:
+            directory_path = Path(temporary_directory)
+            nodes_path = directory_path / "nodes.csv"
+            edges_path = directory_path / "edges.csv"
+            _write_rows(
+                nodes_path,
+                LINEAGE_MODULE.NODE_COLUMNS,
+                [
+                    _node("source", display_alias="s", iteration=0),
+                    _node("target", display_alias="t", iteration=1),
+                ],
+            )
+            duplicate_relation = {
+                "run": RUN_ID,
+                "source": "source",
+                "target": "target",
+                "relation": "implementation_base",
+                "confidence": "high",
+            }
+            _write_rows(
+                edges_path,
+                LINEAGE_MODULE.EDGE_COLUMNS,
+                [duplicate_relation, duplicate_relation],
+            )
+
+            with self.assertRaisesRegex(
+                ValueError,
+                "duplicates source-target-relation",
+            ):
+                LINEAGE_MODULE._load_graph(nodes_path, edges_path)
+
     def test_duplicate_display_alias_is_rejected(self) -> None:
         """Distinct exact IDs must not become ambiguous in the graph."""
         with TemporaryDirectory() as temporary_directory:

@@ -255,7 +255,7 @@ def _load_graph(
         ):
             raise ValueError(f"Node row {row_number} has invalid Dev performance.")
 
-    relation_pairs: set[tuple[str, str]] = set()
+    relation_keys: set[tuple[str, str, str]] = set()
     for row_number, edge in enumerate(edges, start=2):
         if (
             edge["run"] != run
@@ -272,13 +272,13 @@ def _load_graph(
             raise ValueError(
                 f"Edge row {row_number} has an invalid relation or confidence."
             )
-        relation_pair = (edge["source"], edge["target"])
-        if relation_pair in relation_pairs:
+        relation_key = (edge["source"], edge["target"], edge["relation"])
+        if relation_key in relation_keys:
             raise ValueError(
-                f"Edge row {row_number} duplicates source-target pair: "
-                f"{edge['source']} -> {edge['target']}"
+                f"Edge row {row_number} duplicates source-target-relation: "
+                f"{edge['source']} -> {edge['target']} ({edge['relation']})"
             )
-        relation_pairs.add(relation_pair)
+        relation_keys.add(relation_key)
     return nodes, edges, run
 
 
@@ -550,6 +550,7 @@ def _draw_edges(
                     source_position=source_position,
                     target_position=target_position,
                     positions=positions,
+                    relation=edge["relation"],
                 ),
                 arrowstyle="-|>",
                 color=color,
@@ -561,15 +562,11 @@ def _draw_edges(
             )
             axes.add_patch(arrow)
             continue
-        curve = 0.0
-        if edge["relation"] == "negative_example":
-            curve = (
-                LONG_NEGATIVE_EDGE_CURVE
-                if iteration_span >= LONG_EDGE_ITERATION_SPAN
-                else NEGATIVE_EDGE_CURVE
-            )
-        elif iteration_span >= LONG_EDGE_ITERATION_SPAN:
-            curve = -LONG_EDGE_CURVE if source_position[1] >= 0 else LONG_EDGE_CURVE
+        curve = _edge_curve(
+            relation=edge["relation"],
+            iteration_span=iteration_span,
+            source_position=source_position,
+        )
         arrow = FancyArrowPatch(
             source_position,
             target_position,
@@ -587,20 +584,44 @@ def _draw_edges(
         axes.add_patch(arrow)
 
 
+def _edge_curve(
+    *, relation: str, iteration_span: float, source_position: Position
+) -> float:
+    if relation == "negative_example":
+        return (
+            LONG_NEGATIVE_EDGE_CURVE
+            if iteration_span >= LONG_EDGE_ITERATION_SPAN
+            else NEGATIVE_EDGE_CURVE
+        )
+    if relation == "mechanism_source":
+        return LONG_EDGE_CURVE if iteration_span >= LONG_EDGE_ITERATION_SPAN else 0.12
+    if iteration_span >= LONG_EDGE_ITERATION_SPAN:
+        return -LONG_EDGE_CURVE if source_position[1] >= 0 else LONG_EDGE_CURVE
+    return 0.0
+
+
 def _build_compact_long_edge_path(
     *,
     source_position: Position,
     target_position: Position,
     positions: dict[str, Position],
+    relation: str,
 ) -> MatplotlibPath:
     """Route a long dense-graph edge outside the candidate rows."""
     branch_positions = [position[1] for position in positions.values()]
     branch_center = (min(branch_positions) + max(branch_positions)) / 2
-    uses_upper_route = source_position[1] >= branch_center
+    default_upper_route = source_position[1] >= branch_center
+    uses_upper_route = (
+        not default_upper_route
+        if relation == "mechanism_source"
+        else default_upper_route
+    )
+    clearance_multiplier = 1.6 if relation == "negative_example" else 1.0
     route_y_position = (
-        max(branch_positions) + COMPACT_EDGE_VERTICAL_CLEARANCE
+        max(branch_positions) + COMPACT_EDGE_VERTICAL_CLEARANCE * clearance_multiplier
         if uses_upper_route
-        else min(branch_positions) - COMPACT_EDGE_VERTICAL_CLEARANCE
+        else min(branch_positions)
+        - COMPACT_EDGE_VERTICAL_CLEARANCE * clearance_multiplier
     )
     iteration_span = target_position[0] - source_position[0]
     control_offset = iteration_span * COMPACT_EDGE_CONTROL_RATIO

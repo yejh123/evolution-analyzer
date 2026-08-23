@@ -17,7 +17,7 @@ Write `<output>/performance.md`, `<output>/assets/performance-points.csv`, and `
 - Include every recovered version, including event-only, partial, invalid, and unevaluated states. Preserve repeated assessments of one exact state as separate observations.
 - Define each assessment by subject, workload or slice, metric, direction, unit, repetitions, optimizer visibility, validity boundary, and selection use. Never combine incompatible protocols.
 - Choose one comparable optimization measure for the plots, at most one aligned version cost, and the strongest external outcome relevant to the question.
-- Map native order or partial order to a non-negative integer display coordinate. Incomparable states may share a coordinate; spacing and adjacency are not causal evidence.
+- Reuse each state's display coordinate from inspection. Repeated assessments of that state share the coordinate; record their assessment order in prose or evidence, not by inventing a new candidate position.
 - Keep search completion, assessment validity, retention, selection, and external outcomes distinct. A run may select zero, one, or multiple outputs.
 
 ## Candidate CSV
@@ -32,7 +32,7 @@ Each row is one assessment of the chosen comparable measure. Preserve repeated a
 
 ## Report and plots
 
-Follow [performance-report.md](../../templates/performance-report.md) and make it understandable without `inspection.md`. Use the requested report language. Define concepts before results, report exact selected-output cardinality, and use conclusion-first prose only across comparable evidence. Treat repeated identical-state variation as assessment variation, not evolution.
+Follow [performance-report.md](../../templates/performance-report.md) and make it understandable without `inspection.md`. Keep `Overview` and `Key concepts` in English and use the requested language elsewhere. Define concepts before results, report exact selected-output cardinality, and use conclusion-first prose only across comparable evidence. Treat repeated identical-state variation as assessment variation, not evolution.
 
 Use a recorded method frontier when available. Otherwise label a derived cost curve a **non-dominated envelope**. Plot only search units with aligned cost and name omitted units in the report.
 
@@ -42,4 +42,4 @@ python scripts/plot_performance.py --input <output>/assets/performance-points.cs
 
 Use `--direction lower`, `--cost-scale linear`, or y-axis bounds when required. Plot text must be English and display ticks must be integers. Omit the cost output when no aligned cost exists.
 
-Before finishing, reconcile source states and assessments with the CSV, report, plots, selected outputs, frontier flags, counts, ordering, and evidence limits.
+Before finishing, reconcile source states and assessments with the CSV, report, plots, selected outputs, frontier flags, counts, ordering, and evidence limits. The same exact state must use one run, identity, and display coordinate across all analysis outputs.

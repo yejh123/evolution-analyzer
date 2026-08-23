@@ -54,6 +54,14 @@ class CandidatePoint:
     is_frontier: bool
 
 
+@dataclass(frozen=True)
+class PerformanceDataset:
+    """Validated plot points and the complete candidate coordinate domain."""
+
+    candidate_points: tuple[CandidatePoint, ...]
+    display_coordinates_by_run: dict[str, tuple[int, ...]]
+
+
 def _parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Render evolution performance charts.")
     parser.add_argument("--input", required=True, type=Path)
@@ -74,10 +82,12 @@ def _parse_arguments() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _read_points(input_path: Path) -> list[CandidatePoint]:
+def _read_dataset(input_path: Path) -> PerformanceDataset:
     if not input_path.is_file():
         raise FileNotFoundError(f"Candidate metrics CSV does not exist: {input_path}")
     candidate_points: list[CandidatePoint] = []
+    candidate_coordinates: dict[tuple[str, str], int] = {}
+    coordinates_by_run: dict[str, set[int]] = defaultdict(set)
     with input_path.open(encoding="utf-8", newline="") as input_file:
         reader = csv.DictReader(input_file)
         if tuple(reader.fieldnames or ()) != CSV_COLUMNS:
@@ -85,14 +95,36 @@ def _read_points(input_path: Path) -> list[CandidatePoint]:
         for row_number, row in enumerate(reader, start=2):
             status = row["status"].strip().lower()
             role = row["role"].strip().lower()
+            run = row["run"].strip()
+            candidate = row["candidate"].strip()
             if status not in VALID_STATUSES:
                 raise ValueError(f"Row {row_number} has invalid status: {status!r}.")
             if role not in VALID_ROLES:
                 raise ValueError(f"Row {row_number} has invalid role: {role!r}.")
+            if not run or not candidate:
+                raise ValueError(f"Row {row_number} must name both run and candidate.")
+            try:
+                iteration = int(row["iteration"])
+            except ValueError as error:
+                raise ValueError(f"Row {row_number} has invalid iteration.") from error
+            if iteration < 0:
+                raise ValueError(f"Row {row_number} has invalid iteration.")
+            candidate_key = (run, candidate)
+            previous_iteration = candidate_coordinates.setdefault(
+                candidate_key,
+                iteration,
+            )
+            if iteration != previous_iteration:
+                raise ValueError(
+                    f"Rows for {run}/{candidate} use different display coordinates."
+                )
+            coordinates_by_run[run].add(iteration)
+            frontier_value = row["frontier"].strip().lower()
+            if frontier_value not in {"true", "false"}:
+                raise ValueError(f"Row {row_number} has invalid frontier value.")
             if status != "valid":
                 continue
             try:
-                iteration = int(row["iteration"])
                 performance = float(row["performance"])
                 cost = float(row["cost"]) if row["cost"].strip() else None
             except ValueError as error:
@@ -102,16 +134,11 @@ def _read_points(input_path: Path) -> list[CandidatePoint]:
             has_non_finite_value = not math.isfinite(performance) or (
                 cost is not None and not math.isfinite(cost)
             )
-            if iteration < 0 or has_non_finite_value:
+            if has_non_finite_value:
                 raise ValueError(f"Row {row_number} has invalid numeric values.")
-            if not row["run"].strip() or not row["candidate"].strip():
-                raise ValueError(f"Row {row_number} must name both run and candidate.")
-            frontier_value = row["frontier"].strip().lower()
-            if frontier_value not in {"true", "false"}:
-                raise ValueError(f"Row {row_number} has invalid frontier value.")
             candidate_points.append(
                 CandidatePoint(
-                    run=row["run"].strip(),
+                    run=run,
                     iteration=iteration,
                     performance=performance,
                     cost=cost,
@@ -121,7 +148,17 @@ def _read_points(input_path: Path) -> list[CandidatePoint]:
             )
     if not candidate_points:
         raise ValueError("No valid candidate has plottable performance.")
-    return candidate_points
+    return PerformanceDataset(
+        candidate_points=tuple(candidate_points),
+        display_coordinates_by_run={
+            run: tuple(sorted(display_coordinates))
+            for run, display_coordinates in coordinates_by_run.items()
+        },
+    )
+
+
+def _read_points(input_path: Path) -> list[CandidatePoint]:
+    return list(_read_dataset(input_path).candidate_points)
 
 
 def _group_points(
@@ -149,6 +186,19 @@ def _build_best_steps(
         choose(values_by_iteration[iteration]) for iteration in iterations
     ]
     return iterations, list(accumulate(iteration_best, choose))
+
+
+def _display_coordinate_bounds(
+    display_coordinates_by_run: dict[str, tuple[int, ...]],
+) -> tuple[float, float]:
+    display_coordinates = [
+        coordinate
+        for run_coordinates in display_coordinates_by_run.values()
+        for coordinate in run_coordinates
+    ]
+    if not display_coordinates:
+        raise ValueError("No candidate display coordinates are available.")
+    return min(display_coordinates) - 0.25, max(display_coordinates) + 0.25
 
 
 def _dominates(
@@ -283,6 +333,7 @@ def _finish_chart(
 
 def _render_iteration_chart(
     grouped_points: dict[str, list[CandidatePoint]],
+    display_coordinates_by_run: dict[str, tuple[int, ...]],
     *,
     output_path: Path,
     title: str,
@@ -322,6 +373,7 @@ def _render_iteration_chart(
             color=color,
             x_values=[float(value) for value in iterations],
         )
+    axes.set_xlim(*_display_coordinate_bounds(display_coordinates_by_run))
     axes.xaxis.set_major_locator(MaxNLocator(integer=True))
     _finish_chart(
         figure,
@@ -410,9 +462,11 @@ def main() -> None:
     """Read candidate metrics and render the requested charts."""
     arguments = _parse_arguments()
     _configure_style()
-    grouped_points = _group_points(_read_points(arguments.input))
+    performance_dataset = _read_dataset(arguments.input)
+    grouped_points = _group_points(list(performance_dataset.candidate_points))
     _render_iteration_chart(
-        grouped_points,
+        grouped_points=grouped_points,
+        display_coordinates_by_run=performance_dataset.display_coordinates_by_run,
         output_path=arguments.iteration_output,
         title=arguments.iteration_title,
         performance_label=arguments.performance_label,
